@@ -1,1 +1,19 @@
 # vulnerabilidad_redes
+
+Hola,
+
+Creo que asi es una mejor manera de entregar/manejar el codigo.
+
+-_-
+
+# Mejoras posibles para el codigo
+* Todavia no he integrado el algoritmo que genera los preflujos a algun modelo (esta parte falta discutirla).
+* En utils\visualization.py estoy usando dos librerias distintas para hacer la interfaz con excel. Debo quedarme con solo una porque eso esta raro.
+* Mi implementacion de Fortune's Algorithm (for Delaunay Triangulation) tiene algunos problemas cuando dos puntos tienen el mismo 'y'.
+* Mi implementacion de 'createVoronoiGraph' puede tener bugs si dos elementos tienen |p1.y-p2.y| <= EPS
+* Debo, eventualmente, generar una representacion de lista de aristas del grafo. Esto porque los grafos con los que trabajaremos casi siempre seran poco densos [E=O(n) porque usualmente seran grafos planares ]
+* Revisar tips&tricks de Frank-Wolfe UE para mejorar la convergencia (en algun momento lei de la documentacion de AEquilibrae algunas cosas que decian ayudaban en esto).
+* Repeti codigo en utils\testing\testing.py y flowModel\testing\testing.py (la funcion 'randomMatrix' )
+* No he terminado de documentar los archivos en utils\testing\testing.py y randomGraphModels\testing\testing.py
+* Me parece un poco extraño el funcionamiento del argumento 'obj' de 'dijkstra' en utils\pathAlgorithm.py
+* utils\visualization.py esta mezclando input/output en stdio, excel y pyvis. Esta raro.

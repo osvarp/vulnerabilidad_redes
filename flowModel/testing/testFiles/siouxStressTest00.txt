@@ -1,0 +1,33 @@
+.tntp
+1
+testFiles\SiouxFalls_net.tntp
+
+15
+1 5 1000
+1 12 1000
+1 13 1000
+1 14 1000
+10 5 1000
+10 6 2000
+10 7 2000
+10 12 1000
+10 15 1000
+20 13 1000
+20 14 1000
+20 15 1000
+20 18 2000
+20 22 2000
+20 23 2000
+
+9
+testFiles\MatricesODAnalisisVulnerabilidadRedes.xlsx Matrices_(24-24)
+sioux_24x24_logisticTest.xlsx sioux_demandaBaja
+preflujo_1_262600 2 2
+preflujo_2_263600 2 31
+preflujo_3_261400 2 59
+preflujo_4_269700 2 87
+preflujo_5_257100 2 116
+preflujo_6_250500 2 145
+preflujo_7_261500 2 174
+preflujo_8_258600 2 203
+sin_preflujo 2 230

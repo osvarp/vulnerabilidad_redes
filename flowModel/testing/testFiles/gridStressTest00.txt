@@ -1,0 +1,37 @@
+.txt
+9 1
+0	2	0	2	3	0	0	0	0
+2	0	2	0	1	0	0	0	0
+0	2	0	0	0	2	0	0	0
+2	0	0	0	1	0	3	0	0
+3	1	0	1	0	2	0	2	2
+0	0	2	0	2	0	0	0	1
+0	0	0	3	0	0	0	4	0
+0	0	0	0	2	0	4	0	1
+0	0	0	0	2	1	0	1	0
+
+0	2	0	2	3	0	0	0	0
+2	0	2 	0	1	0	0	0	0
+0	2	0	0	0	2	0	0	0
+2	0	0	0	1	0	3	0	0
+3	1	0	1	0	2	0	2	2
+0	0	2	0	2	0	0	0	1
+0	0	0	3	0	0	0	4	0
+0	0	0	0	2	0	4	0	1
+0	0	0	0	2	1	0	1	0
+
+1
+1 9 4000
+
+9
+testFiles\MatricesODAnalisisVulnerabilidadRedes.xlsx Matrices_(9x9)
+grid_9x9_logisticTest.xlsx demandaBaja
+preflujo_1_61100 2 2
+preflujo_2_61000 2 16
+preflujo_3_59200 2 30
+preflujo_4_59600 2 44
+preflujo_5_56700 2 58
+preflujo_6_60000 2 72
+preflujo_7_61400 2 86
+preflujo_8_59700 2 101
+sin_preflujo 2 113
