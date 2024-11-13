@@ -3,7 +3,22 @@ Autor: Oscar Vargas Pabon
 
 Este archivo contiene implementaciones de funciones sobre puntos, lineas y polinomios
 
-Creo que puedo mejorar pointInPolygon y stabPolygon
+* Class Point(): representa un punto con 'x' y 'y'
+* Class Line() : representa una raya de la forma 'y=m*x+b'
+* euclideanDistance() : la formula para hallar la distancia en O(1)
+* findAngle() : el angulo formado entre dos puntos en radianes O(1)
+* calcMediator() : calcula la mediatriz entre dos puntos O(1)
+* calcLine() : calcula la linea que pasa por dos puntos en O(1)
+* calcPerpendicular() : calcula la perpendicular a una linea que pasa por un punto en O(1)
+* calcIntersect() : calcula la interseccion entre dos lineas en O(1)
+* calcCenter() : calcula el centro de un circulo que pasa por tres puntos dados en O(1)
+* findQuadFormula() : calcula la formula cuadratica dado un punto y una directriz en O(1)
+* evalPolynomial() : evalua un polinomio en un valor 'x' en O(degree)
+* segmentIntersectLine() : calcula la interseccion entre una recta y un segmento en O(1)
+* pointInPolygon() : verifica si un punto se encuentra dentro de un poligono en O(n)
+* stabPolygon() : separa el poligono dado segun una recta en O(n) 
+
+Creo que puedo mejorar pointInPolygon (a O(lg n), notas en la funcion) y stabPolygon (no se como)
 """
 import math
 

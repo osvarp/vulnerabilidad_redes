@@ -52,7 +52,7 @@ def erdosRenyi( n:int, dens:float, Wd:Distribution=UniformDistribution(1,1) ) ->
 	Parameters
 	----------
 	n : la cantidad de nodos del grafo
-	dens : la probabilidad de escoger cada arista
+	dens : la probabilidad de escoger cada arista en porcentaje (rango de [0,100] )
 	Wd : la distribucion sobre la que se escogeran los pesos de cada arco
 
 	Returns

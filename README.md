@@ -4,7 +4,9 @@ Hola,
 
 Creo que asi es una mejor manera de entregar/manejar el codigo.
 
--_-
+  _
+_| |_
+(-_-)
 
 # Mejoras posibles para el codigo
 * Todavia no he integrado el algoritmo que genera los preflujos a algun modelo (esta parte falta discutirla).
@@ -13,7 +15,9 @@ Creo que asi es una mejor manera de entregar/manejar el codigo.
 * Mi implementacion de 'createVoronoiGraph' puede tener bugs si dos elementos tienen |p1.y-p2.y| <= EPS
 * Debo, eventualmente, generar una representacion de lista de aristas del grafo. Esto porque los grafos con los que trabajaremos casi siempre seran poco densos [E=O(n) porque usualmente seran grafos planares ]
 * Revisar tips&tricks de Frank-Wolfe UE para mejorar la convergencia (en algun momento lei de la documentacion de AEquilibrae algunas cosas que decian ayudaban en esto).
-* Repeti codigo en utils\testing\testing.py y flowModel\testing\testing.py (la funcion 'randomMatrix' )
-* No he terminado de documentar los archivos en utils\testing\testing.py y randomGraphModels\testing\testing.py
+* Repeti codigo en utils\testing\testing.py y flowModel\testing\testing.py (la funcion 'randomMatrix' ), tambien entre randomGraphModels\testing\testing.py y utils\testing\testing.py (displayPolygon)
+* ¿Hacer pruebas unitarias de lo que ocurre en utils\pathAlgorithms.py?
 * Me parece un poco extraño el funcionamiento del argumento 'obj' de 'dijkstra' en utils\pathAlgorithm.py
 * utils\visualization.py esta mezclando input/output en stdio, excel y pyvis. Esta raro.
+* En randomGraphModels\voronoyNetwork.py hay otra implementacion de Dijkstra y hay un disjoint set union-find(DSU)
+* Simplificar la interfaz hacia la implementacion de mi voronoi-based-network en randomGraphModels\

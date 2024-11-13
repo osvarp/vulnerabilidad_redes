@@ -113,16 +113,19 @@ def readDisperseOD( dim:int ) -> list[list[float]] :
 		matrizOD[O][D] = Demanda;
 	return matrizOD;
 
-def readPreflowMat( fileName:str, dim:int, strt:tuple[int,int]=(0,0), sheetName:str=None ) -> list[list[float]] : 
+def readExcelMat( fileName:str, dim:int, strt:tuple[int,int]=(0,0), sheetName:str=None ) -> list[list[float]] : 
 	"""
 	Lee del archivo .xlsx filename en el sheet(pestaña) sheetname, la matriz de preflujo entre el cuadrado:
 		   (strt[0],strt[1])  - - -   (strt[0]+dim,strt[1])
 		        -                              -
 		        -                              -
 		(strt[0],strt[1]+dim) - - - (strt[0]+dim,strt[1]+dim)
+	
+	strt[0] -> columna
+	strt[1] -> fila
 	"""
 	matOD = [[0 for _ in range(dim)] for _ in range(dim)];
-	workbook = openpyxl.load_workbook( fileName );
+	workbook = openpyxl.load_workbook( fileName, data_only=True );
 	worksheet = workbook.active if sheetName==None else workbook[sheetName];
 	for i in range(dim):
 		for j in range(dim):
