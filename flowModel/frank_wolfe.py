@@ -5,13 +5,12 @@ se realiza la implementacion de Frank-Wolfe con funciones BPR
 
 Aqui estan cosas como la implementacion de dijkstra
 """
-
-
 import __init__
 
 from numericalMethodsAndFunctions import evaluateBPR, minimizeMerge
 
 from pathAlgorithm import dijkstra
+from network import Graph
 
 def minimizationOracle( costMatrix:list[list[float]], listOD:[tuple] ) -> list[float]:
 	"""
@@ -69,44 +68,41 @@ def minimizationOracle( costMatrix:list[list[float]], listOD:[tuple] ) -> list[f
 		updateBatch( lst, len(listOD) );
 	return flowMatrix;
 	
-def getCostMatrix( mImpedanciaT0:list[list[float]], mCapacidad:list[list[float]], flowMatrix:list[list[float]], preFlow:list[list[float]]=None ) -> list[list[float]]:
+def getCostMatrix( G:Graph, flowMatrix:list[list[float]], preflow:list[list[float]] ) -> list[list[float]]:
 	"""
 	Evalua las funciones BPR segun el flujo y T0.
 	"""
-	dim = len(mImpedanciaT0);
+	dim = len(G.t0);
 	costMatrix = [[ 0 for _ in range(dim)] for _ in range(dim) ];
 	for rowInd in range(dim):
 		for colInd in range(dim):
-			totalFlow = flowMatrix[rowInd][colInd];
-			if ( preFlow != None ): totalFlow += preFlow[rowInd][colInd];
-			costMatrix[rowInd][colInd] = evaluateBPR( mImpedanciaT0[rowInd][colInd], totalFlow, mCapacidad[rowInd][colInd] );
+			totalFlow = flowMatrix[rowInd][colInd] + preflow[rowInd][colInd];
+			costMatrix[rowInd][colInd] = evaluateBPR( totalFlow, G.t0[rowInd][colInd], G.cap[rowInd][colInd], G.rt[rowInd][colInd] );
 	return costMatrix;
 
-def calculateTotalCost( mImpedanciaT0:list[list[float]], mCapacidad:list[list[float]], flowMatrix:list[list[float]], preFlow:list[list[float]]=None ) -> float :
+def calculateTotalCost( G:Graph, flowMatrix:list[list[float]], preflow:list[list[float]] ) -> float :
 	"""
 	Calculo el costo total del sistema -> BPR(t0,f)*f
 	"""
-	dim = len(mImpedanciaT0);
-	totalCost = 0;
+	dim = len(G.t0);
+	totalCost:float = 0;
 	for rowInd in range(dim):
 		for colInd in range(dim):
-			totalFlow = flowMatrix[rowInd][colInd];
-			if ( preFlow != None ): totalFlow += preFlow[rowInd][colInd];
-			totalCost += evaluateBPR( mImpedanciaT0[rowInd][colInd], totalFlow, mCapacidad[rowInd][colInd] ) * totalFlow;
+			totalFlow = flowMatrix[rowInd][colInd] + preflow[rowInd][colInd];
+			totalCost += evaluateBPR( totalFlow, G.t0[rowInd][colInd], G.cap[rowInd][colInd], G.rt[rowInd][colInd] ) * totalFlow;
 	return totalCost;
 
-def frank_wolfe( mImpedanciaT0:list[list[float]], mCapacidad:list[list[float]], listOD:list[tuple], preFlow:list[list[float]]=None, epsilon:float=1e-6, maxIter:int=float("inf"), testing:bool=False ):
+def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[list[float]]=None, epsilon:float=1e-6, maxIter:int=float("inf"), testing:bool=False ):
 	"""
 	Aplica el algoritmo Frank-Wolfe para hallar el equilibrio de usuario (UE) segun funciones BPR
 	para el calcular el costo en los arcos.
 
 	Parameters
 	----------
-	mImpedanciaT0 : Matriz que contiene el tiempo a flujo libre de todos los arcos. 
-	mCapacidad : Matriz que contiene la capacidad de cada arco.
+	G : una matriz que tiene el grafo en representacion lista de adyacencia. Esto incluye tiempo a flujo libre, tiempo de reparacion, capacidad de la arista y distancia
 	listOD : una lista que contiene [(O1,D2,Demanda1),...,(Ok,Dk,Demandak)]. Nota: 'minimizationOracle' tiene una 
 				optimización que depende de que los O esten ordenados ascendentemente.
-	preFlow : una matriz que genera una carga previa al sistema.
+	preflow : una matriz que genera una carga previa al sistema.
 	epsilon : la precicion con la que se va a calcular la respuesta
 	maxIter : un tope en la cantidad total de iteraciones que se van a realizar
 	testing : indica si se quiere que la funcion retorne otros datos relevantes para hacer pruebas
@@ -124,13 +120,14 @@ def frank_wolfe( mImpedanciaT0:list[list[float]], mCapacidad:list[list[float]], 
 	-----
 		* Si mImpedanciaT0[u][v] = 0, se asume que el arco no existe
 	"""
-	dim = len(mImpedanciaT0);
+	dim = len(G.t0);
+	if ( preflow == None ): preflow = [[0 for _ in range(dim)] for _ in range(dim)]
 
 	# hago la primera asignación de flujo
-	firstCostMatrix = getCostMatrix( mImpedanciaT0, mCapacidad, [[0 for _ in range(dim)] for _ in range(dim)], preFlow );
+	firstCostMatrix = getCostMatrix( G, [[0 for _ in range(dim)] for _ in range(dim)], preflow );
 	flowMatrix = minimizationOracle( firstCostMatrix , listOD );
 	
-	totalCost = calculateTotalCost(mImpedanciaT0,mCapacidad,flowMatrix, preFlow);
+	totalCost = calculateTotalCost( G,flowMatrix, preflow);
 	prevTotalCost = float("inf")
 
 	# para evitar una division entre cero
@@ -141,10 +138,10 @@ def frank_wolfe( mImpedanciaT0:list[list[float]], mCapacidad:list[list[float]], 
 		prevTotalCost = totalCost;
 
 		# resuelvo el subproblema lineal de minimizacion
-		guessMatrix = minimizationOracle( getCostMatrix(mImpedanciaT0,mCapacidad,flowMatrix,preFlow), listOD );
+		guessMatrix = minimizationOracle( getCostMatrix(G,flowMatrix,preflow), listOD );
 
 		# encuentro el gamma optimo
-		gamma = minimizeMerge( flowMatrix, guessMatrix, mImpedanciaT0,mCapacidad, epsilon, maxIter );
+		gamma = minimizeMerge( flowMatrix, guessMatrix, preflow, G, epsilon**2, maxIter );
 
 		# Calculo el nuevo flujo resultado de xq + gamma*(pq-xq) donde pq es el flujo auxiliar
 		for rowInd in range(dim):
@@ -152,7 +149,7 @@ def frank_wolfe( mImpedanciaT0:list[list[float]], mCapacidad:list[list[float]], 
 				flowMatrix[rowInd][colInd] = flowMatrix[rowInd][colInd]+gamma*(guessMatrix[rowInd][colInd]-flowMatrix[rowInd][colInd]);
 
 		# calculo el costo total para evaluar la convergencia
-		totalCost = calculateTotalCost( mImpedanciaT0, mCapacidad, flowMatrix, preFlow );
+		totalCost = calculateTotalCost( G, flowMatrix, preflow );
 		counter += 1;
 	# para retornar 'counter' en caso de que se pida
 	res = flowMatrix if not testing else (flowMatrix,counter);

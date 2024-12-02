@@ -43,27 +43,27 @@ Lee archivos de la forma:
 				...
 				Op Dp Demandap
 """
+from sys import stdin, stderr
 
 import __init__
 
 from visualization import *
-
 import inputOutput
-from sys import stdin, stderr
 import vulnerability_allCombination, numericalMethodsAndFunctions
+from network import Graph
 
 def stressTest( statusPrint:bool=False, maxIter:int=float("inf"), epsilon:float=1e-6, displayGraph:bool=False ) -> None:
 	testType = stdin.readline().strip();
 	if ( testType == ".txt" ):
 		dim,cantArcos = map(int,stdin.readline().split());
-		mImpedanciaT0 = readMatrix( dim );
-		distanceCost = readMatrix( dim );
-		mCapacidad=[[1800 for _ in range(dim)] for _ in range(dim) ]
+		G = Graph( dim )
+		G.t0 = readMatrix( dim );
+		G.dist = readMatrix( dim );
 	elif ( testType == ".tntp"):
 		cantArcos = int(stdin.readline().strip());
 		fileName = stdin.readline().strip();
-		mImpedanciaT0,distanceCost,mCapacidad = readFile( fileName );
-		dim = len(mImpedanciaT0);
+		G = readFile( fileName );
+		dim = len(G.t0);
 	matrizOD = readDisperseOD( dim );
 
 	# leer y sacar las precargas
@@ -76,7 +76,7 @@ def stressTest( statusPrint:bool=False, maxIter:int=float("inf"), epsilon:float=
 		testName, strtX, strtY = myGetLine()
 		strt = ( int(strtX), int(strtY) );
 		preFlowMatOD = readExcelMat( inFile, dim, strt=strt, sheetName = inSheet );
-		dat = vulnerability_allCombination.vulnerabilityAllCombination( mImpedanciaT0, mCapacidad, matrizOD, cantArcos, distanceCost, preFlowMatOD=preFlowMatOD, maxIter=maxIter, epsilon=epsilon )
+		dat = vulnerability_allCombination.vulnerabilityAllCombination( G, matrizOD, cantArcos, preFlowMatOD=preFlowMatOD, maxIter=maxIter, epsilon=epsilon )
 
 		# transformo dat a cadenas
 		refined_dat = list(map(lambda pr: (convertPathString(pr[0]), pr[1] ), dat ));
@@ -92,9 +92,9 @@ def stressTest( statusPrint:bool=False, maxIter:int=float("inf"), epsilon:float=
 		("Costo por Tonelada por Kilometro", vulnerability_allCombination.costoPorToneladaPorKm),
 		("Funcion de Privación", vulnerability_allCombination.identificadorFuncionActual)],
 		(testAmount*3,0), sheetName=outSheet, tableName="Constantes" );
-	writeTable( outFile, mImpedanciaT0, (testAmount*3+3,0), sheetName=outSheet, tableName="Matriz de tiempo a flujo libre");
-	writeTable( outFile, distanceCost , (testAmount*3+4+dim,0),sheetName=outSheet, tableName="Matriz de distancias" )
-	writeTable( outFile, mCapacidad, (testAmount*3+5+2*dim,0), sheetName=outSheet, tableName="Matriz de capacidad" );
+	writeTable( outFile, G.t0, (testAmount*3+3,0), sheetName=outSheet, tableName="Matriz de tiempo a flujo libre");
+	writeTable( outFile, G.dist , (testAmount*3+4+dim,0),sheetName=outSheet, tableName="Matriz de distancias" )
+	writeTable( outFile, G.cap, (testAmount*3+5+2*dim,0), sheetName=outSheet, tableName="Matriz de capacidad" );
 	writeTable( outFile, matrizOD,      (testAmount*3+6+3*dim,0),sheetName=outSheet, tableName="Matriz de demanda (en personas)")
 
 if __name__ == "__main__":

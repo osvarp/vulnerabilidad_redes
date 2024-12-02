@@ -26,7 +26,8 @@ from vulnerability_randomCombination import *
 from pathAlgorithm import pathSumBetween
 
 # testing utilities
-def randomMatrix( dim:int, density:float, topeInferior:int=1, topeSuperior:int=10 ) -> list[list[float]]:
+meinInf=1;meinTope =1000;
+def randomMatrix( dim:int, density:float, topeInferior:int=meinInf, topeSuperior:int=meinTope ) -> list[list[float]]:
 	"""
 	crea una matriz/grafo aleatoria bajo el modelo erdos-renyi
 
@@ -52,7 +53,7 @@ def randomMatrix( dim:int, density:float, topeInferior:int=1, topeSuperior:int=1
 		mat[ind][ind] = 0;
 	return mat;
 
-def randomCopy( mat:list[list[float]], lower:float=15,upper:float=30 ) -> list[list[float]]:
+def randomCopy( mat:list[list[float]], lower:float=meinInf,upper:float=meinTope ) -> list[list[float]]:
 	"""
 	Hago una matriz en donde los elementos no-nulos de mat tienen valores flotantes distintos.
 
@@ -73,6 +74,13 @@ def randomCopy( mat:list[list[float]], lower:float=15,upper:float=30 ) -> list[l
 				res[i][j] = random.uniform( lower, upper );
 	return res;
 
+def randomGraph( dim:int, density:float, lower:float=meinInf, upper:float=meinTope ) -> Graph:
+	G = Graph( dim )
+	G.t0 = randomMatrix( dim, density, topeInferior=lower, topeSuperior=upper )
+	G.rt = randomCopy( G.t0, lower=lower, upper=upper )
+	G.dist =randomCopy( G.t0, lower=lower, upper=upper )
+	G.cap = randomCopy( G.t0, lower=lower, upper=upper )
+	return G;
 
 def printTable( metaData:list[tuple], data:list[tuple], numerated:bool=False, title:str="", fun=lambda c:c.__str__() ) -> None:
 	"""
@@ -135,7 +143,7 @@ def printTable( metaData:list[tuple], data:list[tuple], numerated:bool=False, ti
 #######################################################################################################
 
 maxMinCostDif=[] # xd
-def checkMaxMinCost( flowMat:list[list[float]], mImpedanciaT0:list[list[float]], mCapacidad:list[list[float]], listOD:list[tuple] ) -> tuple[float]:
+def checkMaxMinCost( flowMat:list[list[float]], G:Graph, listOD:list[tuple] ) -> tuple[float]:
 	"""
 	Parameters
 	----------
@@ -151,7 +159,7 @@ def checkMaxMinCost( flowMat:list[list[float]], mImpedanciaT0:list[list[float]],
 		b := el costo del camino de mayor costo entre O y D ( de los que tienen flujo )
 	"""
 	dim = len(flowMat)
-	costMat= getCostMatrix( mImpedanciaT0, mCapacidad, flowMat );
+	costMat= getCostMatrix( G, flowMat, [[0 for _ in range(dim)] for _ in range(dim)] );
 	# construyo la lista de adyacencia
 	adjG=[[]for _ in range(dim)]
 	for u in range(dim):
@@ -205,20 +213,17 @@ def checkFrankWolfeRandom( seed:int, iterations:int, dim : int, density:float, d
 	random.seed( seed );
 	data = []
 	for it in range(iterations):
-		mImpedanciaT0 = randomMatrix( dim, density );
-		mCapacidad = randomCopy( mImpedanciaT0 );
-		#print(mImpedanciaT0)
-		#print(mCapacidad)
+		G = randomGraph( dim, density );
 		matrizOD = randomMatrix( dim, densOD, topeSuperior=10 );
 		listOD = sparseMat( matrizOD )
 		if ( updates ): print( "Progreso Frank-wolfe [%d/%d]" % ( it+1,iterations ), file=stderr );
 
 		# calculo mi version
 		start_time = time.time()
-		matFlow, myIterations = frank_wolfe( mImpedanciaT0, mCapacidad, listOD, epsilon=epsilon, testing = True, maxIter=maxIter );
+		matFlow, myIterations = frank_wolfe( G, listOD, epsilon=epsilon, testing = True, maxIter=maxIter );
 		myTime = time.time() - start_time;
 		
-		mini, maxi = checkMaxMinCost( matFlow, mImpedanciaT0, mCapacidad, listOD );
+		mini, maxi = checkMaxMinCost( matFlow, G, listOD );
 
 		# guardo los datos
 		for i in range(len(listOD)):
@@ -254,14 +259,15 @@ def checkMinimizeMergeRandom( seed:int, iterations:int, dim : int, density:float
 	allData=[]
 	for it in range(iterations):
 		if ( updates ): print( "minimize merge progress: [%d/%d]"%(it+1,iterations), file=stderr );
-		mImpedanciaT0 = randomMatrix( dim, density );
-		mainFlow = randomCopy( mImpedanciaT0 );
-		guessFlow = randomCopy( mImpedanciaT0 );
-		mCapacidad = randomCopy( mImpedanciaT0 );
-		gamma = minimizeMerge( mainFlow, guessFlow, mImpedanciaT0, mCapacidad, epsilon );
-		poly = buildFirstDerivativePolynomial( mainFlow, guessFlow, mImpedanciaT0, mCapacidad )
-		derPoly=buildSecondDerivativePolynomial( mainFlow, guessFlow, mImpedanciaT0, mCapacidad )
-		intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, mImpedanciaT0, mCapacidad )
+		G = randomGraph( dim, density );
+		mainFlow = randomCopy( G.t0 );
+		guessFlow = randomCopy( G.t0 );
+		preflow = randomCopy( G.t0 );
+
+		gamma = minimizeMerge( mainFlow, guessFlow, preflow, G, epsilon );
+		poly = buildFirstDerivativePolynomial( mainFlow, guessFlow, preflow, G )
+		derPoly=buildSecondDerivativePolynomial( mainFlow, guessFlow, preflow, G )
+		intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, preflow, G )
 		#check with my methods
 		gammaCheck=[bisectionMethod( poly, epsilon ),newtonRaphtonMethod( poly, derPoly, epsilon ),ternarySearch( intPoly, epsilon )]
 		#check with scipyMethods
@@ -284,7 +290,7 @@ def checkMinimizeMergeRandom( seed:int, iterations:int, dim : int, density:float
 ######################### probamos la parte del polinomio que construýo ###############################
 #######################################################################################################
 
-def calcIterativeZ( mainFlow:list[list[float]], guessFlow:list[list[float]], mImpedanciaT0:list[list[float]], mCapacidad:list[list[float]], gamma:float ):
+def calcIterativeZ( mainFlow:list[list[float]], guessFlow:list[list[float]], preflow:list[list[float]],G:Graph, gamma:float ):
 	"""
 	Calcula z, z' y z'' para algun gamma
 	Esto lo hace de manera iterativa
@@ -293,6 +299,7 @@ def calcIterativeZ( mainFlow:list[list[float]], guessFlow:list[list[float]], mIm
 	----------
 	mainFlow : el flujo principal
 	guessFlow : el flujo auxiliar
+	preflow : el flujo previo
 	mImpedanciaT0 : la matriz de impedancia
 	mCapacidad : La matriz con las capacidades de cada arco
 	gamma : el valor a evaluar la funcion
@@ -310,12 +317,12 @@ def calcIterativeZ( mainFlow:list[list[float]], guessFlow:list[list[float]], mIm
 	for rowInd in range(dim):
 		for colInd in range(dim):
 			flowDelta = (guessFlow[rowInd][colInd]-mainFlow[rowInd][colInd]);
-			fun += evaluateBPR( mImpedanciaT0[rowInd][colInd], mainFlow[rowInd][colInd]+gamma*flowDelta, mCapacidad[rowInd][colInd] ) * flowDelta;
-			derFun += evaluateDerBPR( mImpedanciaT0[rowInd][colInd], mainFlow[rowInd][colInd]+gamma*flowDelta, mCapacidad[rowInd][colInd] ) * (flowDelta**2);
-			intFun += evaluateIntBPR( mImpedanciaT0[rowInd][colInd], mainFlow[rowInd][colInd]+gamma*flowDelta, mCapacidad[rowInd][colInd] )
+			fun += evaluateBPR( mainFlow[rowInd][colInd]+gamma*flowDelta + preflow[rowInd][colInd], G.t0[rowInd][colInd], G.cap[rowInd][colInd],G.rt[rowInd][colInd] ) * flowDelta;
+			derFun += evaluateDerBPR( mainFlow[rowInd][colInd]+gamma*flowDelta + preflow[rowInd][colInd], G.t0[rowInd][colInd], G.cap[rowInd][colInd],G.rt[rowInd][colInd] ) * (flowDelta**2);
+			intFun += evaluateIntBPR( mainFlow[rowInd][colInd]+gamma*flowDelta + preflow[rowInd][colInd], G.t0[rowInd][colInd], G.cap[rowInd][colInd],G.rt[rowInd][colInd] )
 	return intFun,fun,derFun
 
-def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, perPoly:int, matSz:int, density:float, updates:bool=False ):
+def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, perPoly:int, matSz:int, density:float, updates:bool=False, doMax:bool=False ):
 	"""
 	Genera flujos y matrices de impedancia t0 para contrastar el calculo de la funcion de Beckmann ( y
 		sus derivadas) entre el metodo por polinomios y el iterativo
@@ -328,6 +335,8 @@ def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, p
 	matSz : El tamaño de las matrices de impedancia a crear
 	density : real entre [0,100] que representa la probabilidad (en porcentaje) de crear una arista (u,v)
 	updates : Toma valor 'True' si se quiere imprimir a stderr el progreso del computo
+	doMax : Toma valor 'True' si se quiere tomar el mayor de las diferencias como indicador del caso,
+				de lo contrario se dara el promedio
 	"""
 	random.seed( seed );
 	difData,timeData=[],[]
@@ -335,16 +344,16 @@ def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, p
 	for flowNum in range(iterations):
 		if ( updates ): print( "progreso polinomios: [%d/%d]" % ( flowNum+1, iterations ), file=stderr )
 		# genero los datos aleatoriamente
-		mImpedanciaT0 = randomMatrix( matSz,density );
-		mainFlow = randomCopy( mImpedanciaT0 )
-		guessFlow = randomCopy( mImpedanciaT0 );
-		mCapacidad = randomCopy( mImpedanciaT0 );
+		G = randomGraph( matSz, density )
+		mainFlow = randomCopy( G.t0 )
+		guessFlow = randomCopy( G.t0 );
+		preflow = randomCopy( G.t0 );
 
 		# construyo los polinomios
 		buildTime = time.time()
-		intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, mImpedanciaT0, mCapacidad )
-		poly = buildFirstDerivativePolynomial( mainFlow, guessFlow, mImpedanciaT0, mCapacidad )
-		derPoly = buildSecondDerivativePolynomial( mainFlow, guessFlow, mImpedanciaT0, mCapacidad )
+		intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, preflow, G )
+		poly = buildFirstDerivativePolynomial( mainFlow, guessFlow, preflow, G )
+		derPoly = buildSecondDerivativePolynomial( mainFlow, guessFlow, preflow, G )
 		buildTime = time.time() - buildTime
 
 		totItTime, totPolyTime = 0, 0
@@ -363,7 +372,7 @@ def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, p
 
 			# calculo iterativamente
 			itTime = time.time()
-			intFun2,fun2, derFun2 = calcIterativeZ( mainFlow, guessFlow, mImpedanciaT0, mCapacidad, gamma );
+			intFun2,fun2, derFun2 = calcIterativeZ( mainFlow, guessFlow, preflow, G, gamma );
 			itTime = time.time() - itTime
 			totItTime += itTime;
 			
@@ -371,15 +380,24 @@ def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, p
 			difIntFun = abs((intFun1-intFun2)/intFun2);
 			difFun = abs( (fun1-fun2)/fun2 );
 			difDerFun = abs( (derFun1-derFun2)/derFun2 );
-			totDifIntFun += difIntFun
-			totDifFun += difFun
-			totDifDerFun += difDerFun
+			if ( doMax ):
+				totDifIntFun = max( totDifIntFun, difIntFun )
+				totDifFun = max( totDifFun, difFun )
+				totDifDerFun = max( totDifDerFun, difDerFun )
+			else:
+				totDifIntFun += difIntFun
+				totDifFun += difFun
+				totDifDerFun += difDerFun
 		# guardo los datos
-		difData.append((totDifIntFun/perPoly,totDifFun/perPoly,totDifDerFun/perPoly))
+		if ( doMax ):
+			difData.append((totDifIntFun,totDifFun,totDifDerFun))
+		else:
+			difData.append((totDifIntFun/perPoly,totDifFun/perPoly,totDifDerFun/perPoly))
 		timeData.append((buildTime, totPolyTime, polyTime+buildTime, totItTime));
 	# imprimo las tablas
 	tmp = lambda x: "%.16f" %(x)
-	printTable([("funcion Beckmann",20),("Primera Derivada",20),("segunda Derivada",20)],difData,title="promedio Diferencia relativa polinomios",fun=tmp );
+	theTitle = "Maxima Diferencia relativa polinomios" if doMax else "promedio Diferencia relativa polinomios"
+	printTable([("funcion Beckmann",20),("Primera Derivada",20),("segunda Derivada",20)],difData,title=theTitle,fun=tmp );
 	tmp = lambda x: "%.13f" %(x);
 	printTable( [("Tiempos generar polinomio",30), ("Tiempos evaluar polinomio",30),("Polinomio total amortizado",30),("Tiempos iterativo",30)],timeData,title="Diferencia en tiempos polinomio vs. iterativo", fun=tmp )
 
@@ -388,12 +406,12 @@ def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, p
 
 
 def main():
-	epsilon = 1e-9
+	epsilon = 1e-20
 	updates = False
-	seed = 1651631
-	checkFrankWolfeRandom( seed=seed, iterations=5, dim=15, density=40,densOD=5, epsilon=epsilon, updates=updates, maxIter=10000 );
+	seed = 8766843
+	checkFrankWolfeRandom( seed=seed, iterations=5, dim=15, density=40,densOD=5, epsilon=epsilon, updates=updates, maxIter=100 );
 	checkMinimizeMergeRandom( seed=seed, iterations=10, dim=50,density=50, epsilon=epsilon, updates=updates );
-	comparingPolynomialValuesToIterativeCalculation( seed=seed, iterations=10, perPoly=20, matSz=100, density=50, updates=updates );
+	comparingPolynomialValuesToIterativeCalculation( seed=seed, iterations=10, perPoly=20, matSz=100, density=50, updates=updates,doMax=True );
 	printAllMaxMinCostDif()
 	pass
 

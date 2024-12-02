@@ -10,7 +10,7 @@ Realiza la salida con:
 	* con excel
 	* A un dibujo del grafo con openPyvis
 """
-
+from network import Graph
 
 # para manejar distintos tipos de output
 from pyvis.network import Network
@@ -20,11 +20,30 @@ import openpyxl # para escribir en excel
 from sys import stdin
 import math
 
+def convertPathString( raw_pth:list[tuple[int,int]] ) -> str :
+	"""
+	Convierte un escenario representado en una lista de tuplas -> [(u1,v1),...,(uk,vk)]
+		a una cadena.
+
+	Notes
+	-----
+		* Se asume que las ui, vi en la entrada estan indexadas en 0, y la salida esta
+			indexada en 1.
+	"""
+
+	str_pth = []
+	for u, v in raw_pth:
+		str_pth.append( "(%d-%d)" % ( u+1, v+1 ) )
+	str_pth = "".join(str_pth)
+	return str_pth;
+
 #########################################################################################################
-######################################## Reading utilities ##############################################
+######################################### on standard input #############################################
 #########################################################################################################
 
-def readFile( name:str ):
+## .tntp
+
+def readFile( name:str ) -> Graph:
 	"""
 	para leer de https://github.com/bstabler/TransportationNetworks
 	Esto lee archivos .tntp
@@ -61,7 +80,13 @@ def readFile( name:str ):
 		mCapacity[initNode][termNode] = capacity;
 
 		act = f.readline().split()
-	return mImpedanciaT0, distanceCost, mCapacity
+	G = Graph(dim)
+	G.t0 = mImpedanciaT0
+	G.dist = distanceCost
+	G.cap = mCapacity
+	return G
+
+### stdin
 
 def myGetLine():
 	"""
@@ -113,6 +138,31 @@ def readDisperseOD( dim:int ) -> list[list[float]] :
 		matrizOD[O][D] = Demanda;
 	return matrizOD;
 
+### stdout
+
+def stdoutDatOutput( dat:list[tuple] ) -> None:
+	"""
+	Imprime a stdout los indices/valores con sus respectivos escenearios
+	dat:[
+		( aristas irrumpidas,  indice/valor asociado )
+	]
+	"""
+	for pth, value in dat:
+		print( convertPathString( pth ), end="" );
+		if ( value == float("inf") ):
+			print( " Inf" );
+		elif ( math.isnan( value ) ):
+			print( " NaN" );
+		else:
+			print( " %f" %( value ) );
+	print();
+
+#########################################################################################################
+########################################## on excel files ###############################################
+#########################################################################################################
+
+### input
+
 def readExcelMat( fileName:str, dim:int, strt:tuple[int,int]=(0,0), sheetName:str=None ) -> list[list[float]] : 
 	"""
 	Lee del archivo .xlsx filename en el sheet(pestaña) sheetname, la matriz de preflujo entre el cuadrado:
@@ -132,43 +182,8 @@ def readExcelMat( fileName:str, dim:int, strt:tuple[int,int]=(0,0), sheetName:st
 			matOD[i][j] = float(worksheet[openpyxl.utils.get_column_letter(j+strt[0])+str(i+strt[1])].value );
 	return matOD;
 
-#########################################################################################################
-####################################### outputing utilities #############################################
-#########################################################################################################
+### output
 
-def convertPathString( raw_pth:list[tuple[int,int]] ) -> str :
-	"""
-	Convierte un escenario representado en una lista de tuplas -> [(u1,v1),...,(uk,vk)]
-		a una cadena.
-
-	Notes
-	-----
-		* Se asume que las ui, vi en la entrada estan indexadas en 0, y la salida esta
-			indexada en 1.
-	"""
-
-	str_pth = []
-	for u, v in raw_pth:
-		str_pth.append( "(%d-%d)" % ( u+1, v+1 ) )
-	str_pth = "".join(str_pth)
-	return str_pth;
-
-def stdoutDatOutput( dat:list[tuple] ) -> None:
-	"""
-	Imprime a stdout los indices/valores con sus respectivos escenearios
-	dat:[
-		( aristas irrumpidas,  indice/valor asociado )
-	]
-	"""
-	for pth, value in dat:
-		print( convertPathString( pth ), end="" );
-		if ( value == float("inf") ):
-			print( " Inf" );
-		elif ( math.isnan( value ) ):
-			print( " NaN" );
-		else:
-			print( " %f" %( value ) );
-	print();
 def excelDatOutput( dat:list[tuple], ind:int=0 ) -> None:
 	"""
 	Imprime a excel los indices/valores con sus respectivos escenarios
@@ -217,6 +232,10 @@ def writeTable( fileName:str, dat:list[list[str]], strt:tuple[int,int],sheetName
 		#print()
 	workbook.save( fileName );
 
+
+#########################################################################################################
+############################################ on pyvis ###################################################
+#########################################################################################################
 
 def displayFromDat( dat:list[tuple], matrizOD:list[list[float]], dim:int, ind:int=0, filePrefix:str="outFiles\\tmpFile", openPyvis:bool=True ):
 	"""

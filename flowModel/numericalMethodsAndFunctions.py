@@ -9,6 +9,7 @@ Aqui estan las constantes de la funcion BPR
 """
 
 from math import comb
+from network import Graph
 
 #####################################################################################################
 ################################# Funcion BPR y polinomios ##########################################
@@ -18,26 +19,26 @@ from math import comb
 alpha = 0.5;
 beta = 4;
 
-def evaluateIntBPR( t0:float, f:float, c:float ) -> float :
+def evaluateIntBPR( f:float, t0:float, c:float, RT:float ) -> float :
 	"""
 	Calculo la integral de la funcion BPR evaluada en f
 	"""
 	if ( c == 0 ): return 0;
-	return t0*( f + alpha*pow(f,beta+1)*pow(c,-beta)/(beta+1) );
-def evaluateBPR( t0:float, f:float, c:float ) -> float :
+	return t0*( f + alpha*pow(f,beta+1)*pow(c,-beta)/(beta+1) ) + RT*f;
+def evaluateBPR( f:float, t0:float, c:float, RT:float ) -> float :
 	"""
 	Calculo la funcion BPR evaluada en f
 	"""
 	if ( c == 0 ): return 0;
-	return t0*(1+alpha*pow(f,beta )*pow(c,-beta));
-def evaluateDerBPR( t0:float, f:float, c:float) -> float :
+	return t0*(1+alpha*pow(f,beta )*pow(c,-beta)) + RT;
+def evaluateDerBPR( f:float, t0:float, c:float,RT:float) -> float :
 	"""
 	Calculo la derivada de la funcion BPR evaluada en f
 	"""
 	if ( c == 0 ): return 0;
 	return t0*alpha*beta*pow(f,beta-1)*pow(c,-beta);
 
-def buildBeckmannPolynomial( mainFlow:list[list[float]],guessFlow:list[list[float]],mImpedanciaT0:list[list[float]], mCapacidad:list[list[float]] )->list[float]:
+def buildBeckmannPolynomial( mainFlow:list[list[float]],guessFlow:list[list[float]], preflow:list[list[float]],G:Graph )->list[float]:
 	"""
 	Construye el polinomio en gamma que representa la funcion de beckmann evaluada en xq + gamma*(pq-xq)
 		donde pq es el flujo auxiliar ( guessFlow )
@@ -46,8 +47,7 @@ def buildBeckmannPolynomial( mainFlow:list[list[float]],guessFlow:list[list[floa
 	----------
 	mainFlow : el flujo principal ( xq en las formulas )
 	guessFlow : el flujo auxiliar ( pq en las formulas )
-	mImpedanciaT0 : la matriz de impedancia 
-	mCapacidad : La matriz con las capacidades de cada arco
+	G : el grafo. ( tiene informacion como la capacidad, el t0 y el tiempo de reparacion)
 
 	Returns
 	-------
@@ -58,16 +58,16 @@ def buildBeckmannPolynomial( mainFlow:list[list[float]],guessFlow:list[list[floa
 	for rowInd in range(dim):
 		for colInd in range(dim):
 			delta = guessFlow[rowInd][colInd] - mainFlow[rowInd][colInd];
-			if ( delta == 0 ):
+			if ( G.cap[rowInd][colInd] == 0 ):
 				continue;
-			intPoly[0] += mImpedanciaT0[rowInd][colInd]*mainFlow[rowInd][colInd];
-			intPoly[1] += mImpedanciaT0[rowInd][colInd]*delta;
-			outWardConst = (mImpedanciaT0[rowInd][colInd]*pow(mCapacidad[rowInd][colInd],-beta)*alpha)/(beta+1);
+			intPoly[0] += (G.t0[rowInd][colInd]+G.rt[rowInd][colInd])*(mainFlow[rowInd][colInd]+preflow[rowInd][colInd]);
+			intPoly[1] += (G.t0[rowInd][colInd]+G.rt[rowInd][colInd])*delta;
+			outWardConst = (G.t0[rowInd][colInd]*pow(G.cap[rowInd][colInd],-beta)*alpha)/(beta+1);
 			for deg in range(beta+2):
-				intPoly[deg] += outWardConst * pow(mainFlow[rowInd][colInd],beta+1-deg) * pow(delta,deg) * comb(beta+1,deg);
+				intPoly[deg] += outWardConst * pow(mainFlow[rowInd][colInd]+preflow[rowInd][colInd],beta+1-deg) * pow(delta,deg) * comb(beta+1,deg);
 	return intPoly;
 
-def buildFirstDerivativePolynomial(mainFlow:list[list[float]],guessFlow:list[list[float]],mImpedanciaT0:list[list[float]],mCapacidad:list[list[float]])->list[float]:
+def buildFirstDerivativePolynomial(mainFlow:list[list[float]],guessFlow:list[list[float]],preflow:list[list[float]],G:Graph)->list[float]:
 	"""
 	Construye el polinomio en gamma que representa la primera derivada de la 
 	funcion de beckmann evaluada en xq + gamma*(pq-xq) donde pq es el flujo auxiliar ( guessFlow )
@@ -76,8 +76,7 @@ def buildFirstDerivativePolynomial(mainFlow:list[list[float]],guessFlow:list[lis
 	----------
 	mainFlow : el flujo principal ( xq en las formulas )
 	guessFlow : el flujo auxiliar ( pq en las formulas )
-	mImpedanciaT0 : la matriz de impedancia 
-	mCapacidad : La matriz con las capacidades de cada arco
+	G : el grafo. ( tiene informacion como la capacidad, el t0 y el tiempo de reparacion)
 
 	Returns
 	-------
@@ -88,15 +87,15 @@ def buildFirstDerivativePolynomial(mainFlow:list[list[float]],guessFlow:list[lis
 	for rowInd in range(dim):
 		for colInd in range(dim):
 			delta = guessFlow[rowInd][colInd] - mainFlow[rowInd][colInd];
-			if ( delta == 0 ):
+			if ( G.cap[rowInd][colInd] == 0 ):
 				continue;
-			poly[0] += mImpedanciaT0[rowInd][colInd]*delta;
-			outWardConst = mImpedanciaT0[rowInd][colInd]*delta*pow(mCapacidad[rowInd][colInd],-beta)*alpha;
+			poly[0] += (G.t0[rowInd][colInd]+G.rt[rowInd][colInd])*delta;
+			outWardConst = G.t0[rowInd][colInd]*delta*pow(G.cap[rowInd][colInd],-beta)*alpha;
 			for deg in range(beta+1):
-				poly[deg] += outWardConst * pow(mainFlow[rowInd][colInd],beta-deg) * pow(delta,deg) * comb(beta,deg);
+				poly[deg] += outWardConst * pow(mainFlow[rowInd][colInd]+preflow[rowInd][colInd],beta-deg) * pow(delta,deg) * comb(beta,deg);
 	return poly;
 	
-def buildSecondDerivativePolynomial( mainFlow:list[list[float]], guessFlow:list[list[float]], mImpedanciaT0:list[list[float]], mCapacidad:list[list[float]] )->list[float]:
+def buildSecondDerivativePolynomial( mainFlow:list[list[float]], guessFlow:list[list[float]],preflow:list[list[float]],G:Graph )->list[float]:
 	"""
 	Construye el polinomio en gamma que representa la segunda derivada de la 
 	funcion de beckmann evaluada en xq + gamma*(pq-xq) donde pq es el flujo auxiliar ( guessFlow )
@@ -105,8 +104,7 @@ def buildSecondDerivativePolynomial( mainFlow:list[list[float]], guessFlow:list[
 	----------
 	mainFlow : el flujo principal ( xq en las formulas )
 	guessFlow : el flujo auxiliar ( pq en las formulas )
-	mImpedanciaT0 : la matriz de impedancia 
-	mCapacidad : La matriz con las capacidades de cada arco
+	G : el grafo. ( tiene informacion como la capacidad, el t0 y el tiempo de reparacion)
 
 	Returns
 	-------
@@ -117,11 +115,11 @@ def buildSecondDerivativePolynomial( mainFlow:list[list[float]], guessFlow:list[
 	for rowInd in range(dim):
 		for colInd in range(dim):
 			delta = guessFlow[rowInd][colInd] - mainFlow[rowInd][colInd];
-			if ( delta == 0 ):
+			if ( G.cap[rowInd][colInd] == 0 ):
 				continue;
-			outWardConst = mImpedanciaT0[rowInd][colInd]*(delta**2)*pow(mCapacidad[rowInd][colInd],-beta)*beta*alpha;
+			outWardConst = G.t0[rowInd][colInd]*(delta**2)*pow(G.cap[rowInd][colInd],-beta)*beta*alpha;
 			for deg in range(beta):
-				derPoly[deg] += outWardConst * pow(mainFlow[rowInd][colInd],beta-deg-1) * pow(delta,deg) * comb(beta-1,deg);
+				derPoly[deg] += outWardConst * pow(mainFlow[rowInd][colInd]+preflow[rowInd][colInd],beta-deg-1) * pow(delta,deg) * comb(beta-1,deg);
 	return derPoly;
 
 def evaluatePolynomial( x : float, polynomial : list[float] ):
@@ -226,7 +224,7 @@ def ternarySearch( intPoly:list[float], epsilon:float=1e-6, maxIter:int=float('i
 	gamma = (upperBound+lowerBound)/2;
 	return gamma;
 
-def minimizeMerge( mainFlow:list[list[float]], guessFlow:list[list[float]], mImpedanciaT0:list[list[float]], mCapacidad:list[list[float]], epsilon:float=1e-6, maxIter:int=float("inf") ) -> float:
+def minimizeMerge( mainFlow:list[list[float]], guessFlow:list[list[float]], preflow:list[list[float]],G:Graph, epsilon:float=1e-6, maxIter:int=float("inf") ) -> float:
 	"""
 	Encuentra gamma usando uno de los metodos numericos definidos
 
@@ -234,14 +232,13 @@ def minimizeMerge( mainFlow:list[list[float]], guessFlow:list[list[float]], mImp
 	----------
 	mainFlow : el flujo principal  
 	guessFlow : el flujo auxiliar
-	mImpedanciaT0 : la matriz de impedancia 
-	mCapacidad : La matriz con las capacidades de cada arco
+	G : el grafo. ( tiene informacion como la capacidad, el t0 y el tiempo de reparacion)
 	epsilon : la tolerancia a usar en los metodos numericos
 	maxIter : El tope a las iteraciones del metodo numerico
 	"""
-	poly = buildFirstDerivativePolynomial( mainFlow, guessFlow, mImpedanciaT0, mCapacidad );
-	derPoly=buildSecondDerivativePolynomial( mainFlow, guessFlow, mImpedanciaT0, mCapacidad );
-	#intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, mImpedanciaT0, mCapacidad )
+	poly = buildFirstDerivativePolynomial( mainFlow, guessFlow, preflow, G );
+	derPoly=buildSecondDerivativePolynomial( mainFlow, guessFlow, preflow, G );
+	#intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, preflow, G )
 	#gamma = bisectionMethod( poly, epsilon, maxIter );
 	gamma = newtonRaphtonMethod( poly, derPoly, epsilon, maxIter );
 	#gamma = ternarySearch( intPoly, epsilon,maxIter );

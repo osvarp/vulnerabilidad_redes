@@ -18,6 +18,5 @@ _| |_
 * Repeti codigo en utils\testing\testing.py y flowModel\testing\testing.py (la funcion 'randomMatrix' ), tambien entre randomGraphModels\testing\testing.py y utils\testing\testing.py (displayPolygon)
 * ¿Hacer pruebas unitarias de lo que ocurre en utils\pathAlgorithms.py?
 * Me parece un poco extraño el funcionamiento del argumento 'obj' de 'dijkstra' en utils\pathAlgorithm.py
-* utils\visualization.py esta mezclando input/output en stdio, excel y pyvis. Esta raro.
 * En randomGraphModels\voronoyNetwork.py hay otra implementacion de Dijkstra y hay un disjoint set union-find(DSU)
 * Simplificar la interfaz hacia la implementacion de mi voronoi-based-network en randomGraphModels\
