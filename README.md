@@ -20,3 +20,4 @@ _| |_
 * Me parece un poco extraño el funcionamiento del argumento 'obj' de 'dijkstra' en utils\pathAlgorithm.py
 * En randomGraphModels\voronoyNetwork.py hay otra implementacion de Dijkstra y hay un disjoint set union-find(DSU)
 * Simplificar la interfaz hacia la implementacion de mi voronoi-based-network en randomGraphModels\
+* Siento que entre flowModel\operational_allCombination.py y flowModel\vulnerability_allCombination.py estoy repitiendo mucho codigo en la parte de los llamados a la funcion del costo

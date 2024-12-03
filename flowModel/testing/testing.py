@@ -22,7 +22,7 @@ from vulnerability_allCombination import *
 from frank_wolfe import *
 from numericalMethodsAndFunctions import *
 from vulnerability_randomCombination import *
-
+from network import Graph, Objective
 from pathAlgorithm import pathSumBetween
 
 # testing utilities
@@ -214,8 +214,9 @@ def checkFrankWolfeRandom( seed:int, iterations:int, dim : int, density:float, d
 	data = []
 	for it in range(iterations):
 		G = randomGraph( dim, density );
-		matrizOD = randomMatrix( dim, densOD, topeSuperior=10 );
-		listOD = sparseMat( matrizOD )
+		obj = Objective( dim )
+		obj.dem = randomMatrix( dim, densOD, topeSuperior=10 );
+		listOD = sparseMat( obj.dem )
 		if ( updates ): print( "Progreso Frank-wolfe [%d/%d]" % ( it+1,iterations ), file=stderr );
 
 		# calculo mi version
@@ -406,7 +407,7 @@ def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, p
 
 
 def main():
-	epsilon = 1e-20
+	epsilon = 1e-9
 	updates = False
 	seed = 8766843
 	checkFrankWolfeRandom( seed=seed, iterations=5, dim=15, density=40,densOD=5, epsilon=epsilon, updates=updates, maxIter=100 );

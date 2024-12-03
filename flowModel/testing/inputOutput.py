@@ -45,7 +45,7 @@ Notas:
 from sys import stdin, stderr
 
 import __init__
-from network import Graph
+from network import Graph, Objective
 from vulnerability_allCombination import *
 from vulnerability_randomCombination import *
 from operational_allCombination import *
@@ -70,19 +70,18 @@ def main( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1, option:str="
 		G = Graph( dim )
 		G.t0 = readMatrix( dim );
 		G.dist = readMatrix( dim );
-		matrizOD = readMatrix( dim );
-		#preflowOD=[[0,0,3],[0,1,0],[1,0,0]]
-		preflowOD=None;
 		G.cap=[[capacityConstant for _ in range(dim)] for _ in range(dim)]
 
+		obj = Objective( dim )
+		obj.dem = readMatrix( dim );
 		if ( option=="all" ):
-			dat = vulnerabilityAllCombination( G, matrizOD, cantArcos, preFlowMatOD=preflowOD, epsilon=epsilon, maxIter=maxIter );
+			dat = vulnerabilityAllCombination( G, obj, cantArcos, epsilon=epsilon, maxIter=maxIter );
 			
 			if(prnt&1 == 1 ): stdoutDatOutput( dat );
-			if(prnt&2 == 2 ): displayFromDat(dat,matrizOD,dim,ind=it);
+			if(prnt&2 == 2 ): displayFromDat(dat,obj.dem,dim,ind=it);
 			if(prnt&4 == 4 ): excelDatOutput(dat,ind=it);
 		elif ( option == "random" ):
-			dat,code= vulnerabilityRandomCombination( n, G, matrizOD, matrizPreflujoOD=preflowOD,maxIter=maxIter,epsilon=epsilon )
+			dat,code= vulnerabilityRandomCombination( n, G, obj,maxIter=maxIter,epsilon=epsilon )
 			refinedDat=list(map( lambda pair: (code.decode(pair[0]),pair[1]) ,dat.items()))
 			if (prnt&1 == 1 ): stdoutDatOutput( refinedDat );
 			if (prnt&4 == 4 ): excelDatOutput(refinedDat,ind=it );
@@ -90,10 +89,11 @@ def main( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1, option:str="
 			scenario=[]
 			scenNum = int(myGetLine()[0])
 			for _ in range(scenNum):
-				u,v=map(int,myGetLine())
+				u,v,rt=map(int,myGetLine())
 				scenario.append( (u-1,v-1) );
+				G.rt[u-1][v-1] = rt;
 
-			dat = operationalAllCombination( G, matrizOD, scenario, cantArcos,maxIter=maxIter,epsilon=epsilon )
+			dat = operationalAllCombination( G, obj, scenario, cantArcos,maxIter=maxIter,epsilon=epsilon )
 
 			if (prnt&1==1): stdoutDatOutput( dat )
 			if (prnt&2==2 and cantArcos==1): 
@@ -109,7 +109,7 @@ def main( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1, option:str="
 						if ( edge[0] == dat2[ind][0][0] ):
 							dat2[ind] = (edge,val)
 
-				displayFromDat(dat2,matrizOD,dim,ind=it)
+				displayFromDat(dat2,obj.dem,dim,ind=it)
 			if (prnt&4==4):excelDatOutput(dat,ind=it)
 
 def testInFile( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1 ):
@@ -132,17 +132,18 @@ def testInFile( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1 ):
 
 	dim = len(G.t0)
 
-	matrizOD = readDisperseOD( dim );
+	obj = Objective( dim )
+	obj.dem = readDisperseOD( dim );
 	
-	dat = vulnerabilityAllCombination( G, matrizOD, cantArcos, preFlowMatOD=None, epsilon=epsilon, maxIter=maxIter );
+	dat = vulnerabilityAllCombination( G, obj, cantArcos, epsilon=epsilon, maxIter=maxIter );
 			
 	if(prnt&1==1): stdoutDatOutput( dat );
-	if(prnt&2==2): displayFromDat(dat,matrizOD,dim);
+	if(prnt&2==2): displayFromDat(dat,obj.dem,dim);
 	if(prnt&4==4): excelDatOutput(dat)
 
 
 if __name__ == "__main__":
-	theTest = 4;
+	theTest = 1;
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout

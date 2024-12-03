@@ -9,13 +9,13 @@ Este archivo se encarga de leer los datos del dato de aplicacion de Quiondio que
 from sys import stderr
 
 import __init__
-from network import Graph
+from network import Graph, Objective
 from visualization import *
 from randomDistributions import *
 from preflowMaker import preflow_maker
 import vulnerability_allCombination
 
-def readApplicationCase( filename:str="testFiles\\casoAplicacionQuiondio.xlsx", sheetname:str="Matrices" ):
+def readApplicationCase( filename:str="testFiles\\casoAplicacionQuiondio.xlsx", sheetname:str="Matrices" ) -> tuple[Graph,Objective]:
 	dim:int = 29;
 	distancias = readExcelMat( filename, dim, (2,3), sheetname );
 	tiempos_t0 = readExcelMat( filename, dim, (2,35), sheetname );
@@ -26,31 +26,34 @@ def readApplicationCase( filename:str="testFiles\\casoAplicacionQuiondio.xlsx", 
 	G.dist = distancias
 	G.t0 = tiempos_t0
 
-	return G, matrizOD
+	obj = Objective( dim )
+	obj.dem = matrizOD;
+
+	return G, obj
 
 def testCase( preflowIter:int, maxIter:int=float("inf"), epsilon:float=1e-6, update:bool=False,outfile:str="quiondoTestCase.xlsx" ):
-	G, matrizOD = readApplicationCase()
+	G, obj = readApplicationCase()
 	cantArcos = 1;
 	for i in range(preflowIter+1):
-
 		if ( update ): print( "Procesando el preflujo . . . [%d/%d]"%(preflowIter, i), file=stderr )
+
 		if ( i == preflowIter ):
-			preflowOD = [[0 for _ in range(len(G.t0))] for _ in range(len(G.t0))]
+			obj.predem = [[0 for _ in range(len(G.t0))] for _ in range(len(G.t0))]
 		else:
-			preflowOD = preflow_maker( G.dist, UniformDistribution( 100,200 ) , epsilon = epsilon );
-		totalFlow = sum( list(map( lambda act: sum(act) , preflowOD )) )
-		dat = vulnerability_allCombination.vulnerabilityAllCombination( G, matrizOD, cantArcos, preFlowMatOD=preflowOD, maxIter=maxIter, epsilon=epsilon )
+			obj.predem = preflow_maker( G.dist, UniformDistribution( 100,200 ) , epsilon = epsilon );
+		
+		dat = vulnerability_allCombination.vulnerabilityAllCombination( G, obj, cantArcos, maxIter=maxIter, epsilon=epsilon )
 
 		refined_dat = list(map(lambda pr: (convertPathString(pr[0]), pr[1] ), dat ));
 		
 		sheetname = "preflujo_%d"%i if i < preflowIter else "sinPreflujo"
 
 		create_clean_xlsx( outfile, sheetname )
-		writeTable( outfile, refined_dat, (0,0), tableName="indicador con preflujo", sheetName=sheetname )
+		writeTable( outfile, refined_dat, (0,0), tableName="indicador de vulnerabilidad", sheetName=sheetname )
 		if ( i != preflowIter ):
-			writeTable( outfile, preflowOD, (5,0), tableName="preflujo", sheetName=sheetname )
+			writeTable( outfile, obj.predem, (5,0), tableName="preflujo", sheetName=sheetname )
 		if ( cantArcos == 1 ):
-			displayFromDat(dat, matrizOD, len(matrizOD), filePrefix="outFiles\\"+sheetname+".html", openPyvis=False)
+			displayFromDat(dat, obj.dem, len(obj.dem), filePrefix="outFiles\\"+sheetname+".html", openPyvis=False)
 
 		
 def printMat( tmp ):

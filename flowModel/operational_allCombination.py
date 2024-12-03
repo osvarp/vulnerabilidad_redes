@@ -8,7 +8,7 @@ from itertools import combinations
 
 import __init__
 from vulnerability_allCombination import *
-from network import Graph
+from network import Graph, Objective
 
 def invertScenario( fullScenario:list[tuple], complement:list[tuple] ) -> list[tuple]:
 	"""
@@ -35,15 +35,14 @@ def invertScenario( fullScenario:list[tuple], complement:list[tuple] ) -> list[t
 			ind1 += 1;
 	return scen;
 
-def operationalAllCombination( G:Graph, matrizOD:list[list[float]], scenario:list[tuple], amountFixableEdges:int, preFlowMatOD:list[list[float]]=None, maxIter:int=float('inf'),epsilon:float=1e-6 ):
+def operationalAllCombination( G:Graph, obj:Objective,scenario:list[tuple], amountFixableEdges:int, maxIter:int=float('inf'),epsilon:float=1e-6 ):
 	"""
 	Parameters
 	----------
 	G : el grafo. ( tiene informacion como la capacidad, el t0, el tiempo de reparacion y la distancia)
-	matrizOD : matrizOD[O][D] contiene la demanda del vertice O al D
+	obj: los objetivos. Esto tiene la demanda del flujo, del preflujo y el delay para cada OD.
 	scenario : ((u,v),...(u_k,v_k)) donde (u_i,v_i) representa una arista irrumpida
 	amountFixableEdges : la cantidad de arcos que se pueden arreglar
-	preFlowMatOD : contiene la demanda dada en el preflujo
 	maxIter: La cantidad maxima de iteraciones a ejecutar en cada subproblema de Equilibrio de Usuario
 	epsilon: La precicion a calcular el subproblema de Equilibrio de Usuario
 
@@ -56,30 +55,28 @@ def operationalAllCombination( G:Graph, matrizOD:list[list[float]], scenario:lis
 	dim = len(G.t0)
 	# Calculo las combinatoria de las aristas de cada escenario
 	allComb = combinations( scenario, len(scenario)-amountFixableEdges );
-
-	listOD=sparseMat( matrizOD );
-	# hallo ceil(personas/personaPorCamion) para transformar de personas a camiones
-	listOD = list(map( lambda OD: (OD[0],OD[1],(OD[2]+personaPorCamion-1)//personaPorCamion), listOD ));
 	
-	if ( preFlowMatOD==None ):
-		preFlowOD=None;
-	else:
-		preFlowOD = sparseMat( preFlowMatOD );
+	demCopy = [[0 for _ in range(dim)] for _ in range(dim)]
+	for O in range(dim):
+		for D in range(dim):
+			demCopy[O][D] = obj.dem[O][D]
+			obj.dem[O][D] = (obj.dem[O][D])/personaPorCamion
+	
 	# Calculo el costo Total del sistema base
-	costoTotSistemaBase = costoTotalScenario( (), listOD,G, preFlowOD=preFlowOD, maxIter=maxIter,epsilon=epsilon );
+	costoTotSistemaBase = costoTotalScenario( (), obj, G, maxIter=maxIter,epsilon=epsilon );
 	raw_dat = [((),costoTotSistemaBase)];# este es para revisar de vez en cuando los costos asignados
 	
 	dat =[];
 	for raw_comb in allComb:
 		# Calculo el costo total del escenario
-		costoTotSistemaEscenario = costoTotalScenario( raw_comb, listOD,G, preFlowOD=preFlowOD, maxIter=maxIter,epsilon=epsilon );
-
-		comb = invertScenario( scenario, raw_comb)
+		costoTotSistemaEscenario = costoTotalScenario( raw_comb, obj, G, maxIter=maxIter,epsilon=epsilon );
 		# manejo 'edge cases'
+		comb = invertScenario( scenario, raw_comb )
 		if ( costoTotSistemaEscenario == float("inf") ):
 			dat.append( ( comb, float("inf") ) );
 		else:
 			dat.append( ( comb, abs(costoTotSistemaEscenario-costoTotSistemaBase)/costoTotSistemaEscenario ) );
 		raw_dat.append((comb,costoTotSistemaEscenario))
+	obj.dem = demCopy;
 	return dat;
 

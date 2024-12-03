@@ -50,7 +50,7 @@ import __init__
 from visualization import *
 import inputOutput
 import vulnerability_allCombination, numericalMethodsAndFunctions
-from network import Graph
+from network import Graph, Objective
 
 def stressTest( statusPrint:bool=False, maxIter:int=float("inf"), epsilon:float=1e-6, displayGraph:bool=False ) -> None:
 	testType = stdin.readline().strip();
@@ -64,7 +64,8 @@ def stressTest( statusPrint:bool=False, maxIter:int=float("inf"), epsilon:float=
 		fileName = stdin.readline().strip();
 		G = readFile( fileName );
 		dim = len(G.t0);
-	matrizOD = readDisperseOD( dim );
+	obj = Objective( dim )
+	obj.dem = readDisperseOD( dim );
 
 	# leer y sacar las precargas
 	testAmount = int(myGetLine()[0]);
@@ -73,10 +74,11 @@ def stressTest( statusPrint:bool=False, maxIter:int=float("inf"), epsilon:float=
 	create_clean_xlsx( outFile, outSheet )
 	for testInd in range(testAmount):
 		if ( statusPrint ): print( "Progreso [%d/%d]" % ( testInd+1, testAmount ), file = stderr );
+		
 		testName, strtX, strtY = myGetLine()
 		strt = ( int(strtX), int(strtY) );
-		preFlowMatOD = readExcelMat( inFile, dim, strt=strt, sheetName = inSheet );
-		dat = vulnerability_allCombination.vulnerabilityAllCombination( G, matrizOD, cantArcos, preFlowMatOD=preFlowMatOD, maxIter=maxIter, epsilon=epsilon )
+		obj.predem = readExcelMat( inFile, dim, strt=strt, sheetName = inSheet );
+		dat = vulnerability_allCombination.vulnerabilityAllCombination( G, obj, cantArcos, maxIter=maxIter, epsilon=epsilon )
 
 		# transformo dat a cadenas
 		refined_dat = list(map(lambda pr: (convertPathString(pr[0]), pr[1] ), dat ));
@@ -84,7 +86,7 @@ def stressTest( statusPrint:bool=False, maxIter:int=float("inf"), epsilon:float=
 		# escribo en el excel
 		writeTable( outFile, refined_dat, (testInd*3, 0), tableName=testName, sheetName=outSheet );
 		if ( displayGraph ):
-			displayFromDat( dat, matrizOD, dim, filePrefix="outFiles\\"+outSheet+"_"+testName, openPyvis=False )
+			displayFromDat( dat, obj.dem, dim, filePrefix="outFiles\\"+outSheet+"_"+testName, openPyvis=False )
 	# para llevar registro de las constantes
 	writeTable( outFile, [("Cantidad de arcos", cantArcos), 
 		("Alpha", numericalMethodsAndFunctions.alpha), ("Beta", numericalMethodsAndFunctions.beta),
@@ -95,7 +97,7 @@ def stressTest( statusPrint:bool=False, maxIter:int=float("inf"), epsilon:float=
 	writeTable( outFile, G.t0, (testAmount*3+3,0), sheetName=outSheet, tableName="Matriz de tiempo a flujo libre");
 	writeTable( outFile, G.dist , (testAmount*3+4+dim,0),sheetName=outSheet, tableName="Matriz de distancias" )
 	writeTable( outFile, G.cap, (testAmount*3+5+2*dim,0), sheetName=outSheet, tableName="Matriz de capacidad" );
-	writeTable( outFile, matrizOD,      (testAmount*3+6+3*dim,0),sheetName=outSheet, tableName="Matriz de demanda (en personas)")
+	writeTable( outFile, obj.dem,      (testAmount*3+6+3*dim,0),sheetName=outSheet, tableName="Matriz de demanda (en personas)")
 
 if __name__ == "__main__":
 	stressTest(statusPrint=True,maxIter=float("inf"), epsilon=1e-6, displayGraph=True );
