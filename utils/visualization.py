@@ -96,7 +96,7 @@ def myGetLine():
 				una lista de caracteres correspondiente a la primera linea no vacia de 'stdin'
 	"""
 	res = stdin.readline().strip().split();
-	while ( len( res) == 0 ):
+	while ( len( res) == 0 or res[0][0]=='#' ):
 		res = stdin.readline().strip().split();
 	return res;
 
@@ -133,7 +133,7 @@ def readDisperseOD( dim:int ) -> list[list[float]] :
 	paresOD = int(myGetLine()[0]);
 	matrizOD = [[0 for _ in range(dim)] for _ in range(dim)]
 	for _ in range(paresOD):
-		O,D,Demanda = stdin.readline().split()
+		O,D,Demanda = myGetLine()
 		O, D, Demanda = int(O)-1, int(D)-1, float(Demanda)
 		matrizOD[O][D] = Demanda;
 	return matrizOD;

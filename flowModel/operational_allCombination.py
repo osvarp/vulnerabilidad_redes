@@ -35,14 +35,14 @@ def invertScenario( fullScenario:list[tuple], complement:list[tuple] ) -> list[t
 			ind1 += 1;
 	return scen;
 
-def operationalAllCombination( G:Graph, obj:Objective,scenario:list[tuple], amountFixableEdges:int, maxIter:int=float('inf'),epsilon:float=1e-6 ):
+def operationalAllCombination( G:Graph, obj:Objective,scenario:list[tuple], cantArcos:int, maxIter:int=float('inf'),epsilon:float=1e-6 ):
 	"""
 	Parameters
 	----------
 	G : el grafo. ( tiene informacion como la capacidad, el t0, el tiempo de reparacion y la distancia)
 	obj: los objetivos. Esto tiene la demanda del flujo, del preflujo y el delay para cada OD.
 	scenario : ((u,v),...(u_k,v_k)) donde (u_i,v_i) representa una arista irrumpida
-	amountFixableEdges : la cantidad de arcos que se pueden arreglar
+	cantArcos : la cantidad de arcos que se pueden arreglar
 	maxIter: La cantidad maxima de iteraciones a ejecutar en cada subproblema de Equilibrio de Usuario
 	epsilon: La precicion a calcular el subproblema de Equilibrio de Usuario
 
@@ -54,7 +54,7 @@ def operationalAllCombination( G:Graph, obj:Objective,scenario:list[tuple], amou
 	"""
 	dim = len(G.t0)
 	# Calculo las combinatoria de las aristas de cada escenario
-	allComb = combinations( scenario, len(scenario)-amountFixableEdges );
+	allComb = combinations( scenario, len(scenario)-cantArcos );
 	
 	demCopy = [[0 for _ in range(dim)] for _ in range(dim)]
 	for O in range(dim):

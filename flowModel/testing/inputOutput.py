@@ -42,7 +42,7 @@ Notas:
 
 """
 
-from sys import stdin, stderr
+from sys import stdin, stderr, argv
 
 import __init__
 from network import Graph, Objective
@@ -55,6 +55,20 @@ from visualization import *
 #########################################################################################################
 ######################################## Testing utilities ##############################################
 #########################################################################################################
+
+def createDatOp( dat,G:Graph ) :
+	# perdon por esta busqueda lineal. Me da pereza hacerlo mejor
+	dim = len(G.t0)
+	dat2 = []
+	for u in range(dim):
+		for v in range(dim):
+			if ( G.t0[u][v]>0 ):
+				dat2.append( ([(u,v)],-1) )
+	for edge, val in dat:
+		for ind in range(len(dat2)):
+			if ( edge[0] == dat2[ind][0][0] ):
+				dat2[ind] = (edge,val)
+	return dat2;
 
 def main( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1, option:str="all",n:int=1000, capacityConstant:float=1800 ):
 	"""
@@ -97,22 +111,10 @@ def main( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1, option:str="
 
 			if (prnt&1==1): stdoutDatOutput( dat )
 			if (prnt&2==2 and cantArcos==1): 
-
-				# perdon por esta busqueda lineal. Me da pereza hacerlo mejor
-				dat2 = []
-				for u in range(dim):
-					for v in range(dim):
-						if ( G.t0[u][v]>0 ):
-							dat2.append( ([(u,v)],-1) )
-				for edge, val in dat:
-					for ind in range(len(dat2)):
-						if ( edge[0] == dat2[ind][0][0] ):
-							dat2[ind] = (edge,val)
-
-				displayFromDat(dat2,obj.dem,dim,ind=it)
+				displayFromDat(createDatOp( dat,G ),obj.dem,dim,ind=it)
 			if (prnt&4==4):excelDatOutput(dat,ind=it)
 
-def testInFile( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1 ):
+def testInFile( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1,option:str="vulnerability" ):
 	"""
 	Lee archivos de la forma
 	
@@ -126,7 +128,7 @@ def testInFile( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1 ):
 
 	donde filename.tntp es el nombre de un archivo 'tntp'
 	"""
-	cantArcos = int(stdin.readline().strip())
+	cantArcos = int(myGetLine()[0])
 	name = myGetLine()[0]
 	G=readFile( name );
 
@@ -134,25 +136,42 @@ def testInFile( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1 ):
 
 	obj = Objective( dim )
 	obj.dem = readDisperseOD( dim );
-	
-	dat = vulnerabilityAllCombination( G, obj, cantArcos, epsilon=epsilon, maxIter=maxIter );
-			
+
+	if ( option=="vulnerability" ):
+		dat = vulnerabilityAllCombination( G, obj, cantArcos, epsilon=epsilon, maxIter=maxIter );
+	elif( option=="operational"):
+		G.rt = readDisperseOD( dim );
+		scenario=[]
+		for u in range(dim):
+			for v in range(dim):
+				if ( G.rt[u][v]>0 ):
+					scenario.append( (u,v) );
+		dat = operationalAllCombination( G, obj, scenario, cantArcos, epsilon=epsilon,maxIter=maxIter)
 	if(prnt&1==1): stdoutDatOutput( dat );
-	if(prnt&2==2): displayFromDat(dat,obj.dem,dim);
+	if(prnt&2==2 and cantArcos==1): 
+		if ( option == "vulnerability" ):
+			dat2 = dat
+		elif ( option == "operational" ):
+			dat2 = createDatOp( dat,G )
+		displayFromDat(dat2,obj.dem,dim);
 	if(prnt&4==4): excelDatOutput(dat)
 
 
 if __name__ == "__main__":
 	theTest = 1;
+	if ( len(argv)>=2 ): theTest=int(argv[1]);
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
 	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
 	thePrnt|=4 # el 2^2 = 4 para imprimir en excel
+	if ( len(argv) >= 3 ): thePrnt=int(argv[2]);
 
 	if(theTest==1):main(prnt=thePrnt,option="all");
 	elif(theTest==2):main(prnt=thePrnt,option="random",n=10)
 	elif(theTest==3):testInFile( prnt=thePrnt )
 	elif(theTest==4):main(prnt=thePrnt,option="operational",n=1)
+	elif(theTest==5):testInFile(prnt=thePrnt,option="operational")
+	else: print("El numero no hace nada ");
 
 	#print(personaPorCamion,costoPorToneladaPorKm,toneladaPorCamion)
