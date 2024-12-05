@@ -23,10 +23,10 @@ from frank_wolfe import *
 from numericalMethodsAndFunctions import *
 from vulnerability_randomCombination import *
 from network import Graph, Objective
-from pathAlgorithm import pathSumBetween
+from pathAlgorithm import *
 
 # testing utilities
-meinInf=1;meinTope =1000;
+meinInf=1;meinTope =10;
 def randomMatrix( dim:int, density:float, topeInferior:int=meinInf, topeSuperior:int=meinTope ) -> list[list[float]]:
 	"""
 	crea una matriz/grafo aleatoria bajo el modelo erdos-renyi
@@ -161,11 +161,7 @@ def checkMaxMinCost( flowMat:list[list[float]], G:Graph, listOD:list[tuple] ) ->
 	dim = len(flowMat)
 	costMat= getCostMatrix( G, flowMat, [[0 for _ in range(dim)] for _ in range(dim)] );
 	# construyo la lista de adyacencia
-	adjG=[[]for _ in range(dim)]
-	for u in range(dim):
-		for v in range(dim):
-			if ( flowMat[u][v] > 0 ):
-				adjG[u].append(v)
+	adjG = matToAdj( flowMat )
 	allMini,allMaxi=[],[]
 	for O, D, _ in listOD:
 		# calculo todos los caminos posibles
@@ -407,10 +403,10 @@ def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, p
 
 
 def main():
-	epsilon = 1e-9
+	epsilon = 1e-6
 	updates = False
 	seed = 8766843
-	checkFrankWolfeRandom( seed=seed, iterations=5, dim=15, density=40,densOD=5, epsilon=epsilon, updates=updates, maxIter=100 );
+	checkFrankWolfeRandom( seed=seed, iterations=5, dim=15, density=40,densOD=5, epsilon=epsilon, updates=updates, maxIter=float("inf") );
 	checkMinimizeMergeRandom( seed=seed, iterations=10, dim=50,density=50, epsilon=epsilon, updates=updates );
 	comparingPolynomialValuesToIterativeCalculation( seed=seed, iterations=10, perPoly=20, matSz=100, density=50, updates=updates,doMax=True );
 	printAllMaxMinCostDif()

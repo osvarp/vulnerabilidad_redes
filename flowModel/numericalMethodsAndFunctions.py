@@ -16,7 +16,7 @@ from network import Graph
 #####################################################################################################
 
 # constantes de las funciones BPR
-alpha = 0.5;
+alpha = 0.15;
 beta = 4;
 
 def evaluateIntBPR( f:float, t0:float, c:float, RT:float ) -> float :

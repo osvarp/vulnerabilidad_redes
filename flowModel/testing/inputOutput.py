@@ -132,7 +132,8 @@ def testInFile( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1,option:
 	name = myGetLine()[0]
 	G=readFile( name );
 
-	dim = len(G.t0)
+	dim = len(G.t0) # 60 km/h rural flujo-libre
+	G.cap = [[2000 for _ in range(dim)] for _ in range(dim) ]
 
 	obj = Objective( dim )
 	obj.dem = readDisperseOD( dim );
@@ -146,7 +147,9 @@ def testInFile( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1,option:
 			for v in range(dim):
 				if ( G.rt[u][v]>0 ):
 					scenario.append( (u,v) );
+				#G.rt[u][v] = 0
 		dat = operationalAllCombination( G, obj, scenario, cantArcos, epsilon=epsilon,maxIter=maxIter)
+		dat.sort()
 	if(prnt&1==1): stdoutDatOutput( dat );
 	if(prnt&2==2 and cantArcos==1): 
 		if ( option == "vulnerability" ):
@@ -158,20 +161,23 @@ def testInFile( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1,option:
 
 
 if __name__ == "__main__":
+	epsilon=1e-20
+
+
 	theTest = 1;
 	if ( len(argv)>=2 ): theTest=int(argv[1]);
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
-	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
-	thePrnt|=4 # el 2^2 = 4 para imprimir en excel
+	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
+	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 	if ( len(argv) >= 3 ): thePrnt=int(argv[2]);
 
 	if(theTest==1):main(prnt=thePrnt,option="all");
 	elif(theTest==2):main(prnt=thePrnt,option="random",n=10)
 	elif(theTest==3):testInFile( prnt=thePrnt )
 	elif(theTest==4):main(prnt=thePrnt,option="operational",n=1)
-	elif(theTest==5):testInFile(prnt=thePrnt,option="operational")
+	elif(theTest==5):testInFile(prnt=thePrnt,option="operational",epsilon=epsilon)
 	else: print("El numero no hace nada ");
 
 	#print(personaPorCamion,costoPorToneladaPorKm,toneladaPorCamion)

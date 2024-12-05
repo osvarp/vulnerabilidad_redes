@@ -51,6 +51,13 @@ def operationalAllCombination( G:Graph, obj:Objective,scenario:list[tuple], cant
 	[(Escenario,Costo)...] donde 
 			Escenario := ((u,v),...) y (u,v) es una arista arregladas en el escenario.
 			Costo es el costo del escenario, relativo al sistema base(sin aristas irrumpidas).
+	Notes
+	-----
+		* G.t0, G.rt, obj.delay en horas
+		* G.dist en kilometros
+		* G.cap en (vehiculos/hora)
+		* obj.dem en personas
+		* obj.predem en vehiculos
 	"""
 	dim = len(G.t0)
 	# Calculo las combinatoria de las aristas de cada escenario
@@ -64,7 +71,7 @@ def operationalAllCombination( G:Graph, obj:Objective,scenario:list[tuple], cant
 	
 	# Calculo el costo Total del sistema base
 	costoTotSistemaBase = costoTotalScenario( (), obj, G, maxIter=maxIter,epsilon=epsilon );
-	raw_dat = [((),costoTotSistemaBase)];# este es para revisar de vez en cuando los costos asignados
+	raw_dat = [([],costoTotSistemaBase)];# este es para revisar de vez en cuando los costos asignados
 	
 	dat =[];
 	for raw_comb in allComb:
@@ -75,7 +82,7 @@ def operationalAllCombination( G:Graph, obj:Objective,scenario:list[tuple], cant
 		if ( costoTotSistemaEscenario == float("inf") ):
 			dat.append( ( comb, float("inf") ) );
 		else:
-			dat.append( ( comb, abs(costoTotSistemaEscenario-costoTotSistemaBase)/costoTotSistemaEscenario ) );
+			dat.append( ( comb, (costoTotSistemaEscenario-costoTotSistemaBase)/costoTotSistemaBase ) );
 		raw_dat.append((comb,costoTotSistemaEscenario))
 	obj.dem = demCopy;
 	return dat;

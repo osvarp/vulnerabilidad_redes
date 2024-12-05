@@ -6,6 +6,10 @@
 <END OF METADATA>											
 
 
+
+~ 2000 vehiculosPorHoraCarril - capacidad
+~ 1 carril por sentido ( 2000 capacidad )
+
 ~	init_node	term_node	capacity	length	free_flow_time	b	power	speed	toll	link_type	;
 	1	2	25900.20064	6	6	0.15	4	0	0	1	;
 	1	3	23403.47319	4	4	0.15	4	0	0	1	;

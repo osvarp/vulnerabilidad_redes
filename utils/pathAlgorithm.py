@@ -80,6 +80,18 @@ def floydWarshal( G:list[list[float]] ) -> list[list[float]]:
 				dist[u][v] = min(dist[u][v], dist[u][k] + dist[k][v] );
 	return dist;
 
+def matToAdj( G:list[list[float]] ) -> list[list[int]]:
+	"""
+	Transforma un grafo de representacion matriz de adyacencia a lista de adyacencia
+	"""
+	dim:int = len(G)
+	adj = [[] for _ in range(dim)]
+	for u in range(dim):
+		for v in range(dim):
+			if ( G[u][v] > 0 ):
+				adj[u].append( v )
+	return adj;
+
 def pathSumBetween( G : list[list[int]], w : list[list[int]], source : int , destiny : int ) -> list[float]:
 	"""
 	Parameters

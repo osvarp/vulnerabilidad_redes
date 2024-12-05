@@ -22,13 +22,23 @@ testFiles\SiouxFalls_net.tntp
 
 # caso que aisla la distribucion saliendo del nodo 1
 #2
-#1 3 1
-#2 6 1
+#1 3 6
+#2 6 3
 
 # caso que aisla la distribucion saliendo del nodo 10
+#5
+#10 11 1
+#10 15 1
+#10 17 1
+#10 16 1
+#10 9 1
+
 5
-10 11 1
-10 15 1
-10 17 1
-10 16 1
-10 9 1
+1 2 5
+21 24 5
+10 9 5
+14 23 5
+19 17 5
+
+# 23.117301 _ 123.749949
+# 0.8131739203 | 23.090347 _ 123.592738

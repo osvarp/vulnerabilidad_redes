@@ -77,20 +77,22 @@ def getCostMatrix( G:Graph, flowMatrix:list[list[float]], preflow:list[list[floa
 	for rowInd in range(dim):
 		for colInd in range(dim):
 			totalFlow = flowMatrix[rowInd][colInd] + preflow[rowInd][colInd];
+			if ( G.t0[rowInd][colInd] == 0 ): continue;
 			costMatrix[rowInd][colInd] = evaluateBPR( totalFlow, G.t0[rowInd][colInd], G.cap[rowInd][colInd], G.rt[rowInd][colInd] );
 	return costMatrix;
 
-def calculateTotalCost( G:Graph, flowMatrix:list[list[float]], preflow:list[list[float]] ) -> float :
+def calcGap( costMatrix:list[list[float]], flowMatrix:list[list[float]], preflow:list[list[float]], guessMatrix:list[list[float]] ) -> float :
 	"""
-	Calculo el costo total del sistema -> BPR(t0,f)*f
+	Calculo la relative gap del sistema. Este criterio fue recomendado en:
+	https://www.aequilibrae.com/python/latest/modeling_with_aequilibrae/static_traffic_assignment/multi_class_equilibrium.html
 	"""
-	dim = len(G.t0);
-	totalCost:float = 0;
-	for rowInd in range(dim):
-		for colInd in range(dim):
-			totalFlow = flowMatrix[rowInd][colInd] + preflow[rowInd][colInd];
-			totalCost += evaluateBPR( totalFlow, G.t0[rowInd][colInd], G.cap[rowInd][colInd], G.rt[rowInd][colInd] ) * totalFlow;
-	return totalCost;
+	dim:int = len(costMatrix);
+	fullCost:float=0; aonCost:float = 0;
+	for u in range(dim):
+		for v in range(dim):
+			fullCost += costMatrix[u][v]*(flowMatrix[u][v]+preflow[u][v])
+			aonCost += costMatrix[u][v]*guessMatrix[u][v]
+	return 0 if fullCost == 0 else abs(fullCost-aonCost)/fullCost;
 
 def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[list[float]]=None, epsilon:float=1e-6, maxIter:int=float("inf"), testing:bool=False ):
 	"""
@@ -127,18 +129,14 @@ def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[list[float]]=None, ep
 	firstCostMatrix = getCostMatrix( G, [[0 for _ in range(dim)] for _ in range(dim)], preflow );
 	flowMatrix = minimizationOracle( firstCostMatrix , listOD );
 	
-	totalCost = calculateTotalCost( G,flowMatrix, preflow);
-	prevTotalCost = float("inf")
-
-	# para evitar una division entre cero
-	if ( totalCost==0 ): return flowMatrix;
+	relative_gap = float("inf")
+	gamma = float("inf") # es importante añadirlo a las condiciones, pues cuando gamma==0, el flujo no vuelve a cambiar
 
 	counter=0
-	while ( (prevTotalCost-totalCost)/totalCost >= epsilon and counter < maxIter ):
-		prevTotalCost = totalCost;
-
+	while ( not epsilon >= relative_gap and gamma > 0 and counter < maxIter ):
 		# resuelvo el subproblema lineal de minimizacion
-		guessMatrix = minimizationOracle( getCostMatrix(G,flowMatrix,preflow), listOD );
+		costMatrix = getCostMatrix(G,flowMatrix,preflow)
+		guessMatrix = minimizationOracle( costMatrix, listOD );
 
 		# encuentro el gamma optimo
 		gamma = minimizeMerge( flowMatrix, guessMatrix, preflow, G, epsilon**2, maxIter );
@@ -149,7 +147,7 @@ def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[list[float]]=None, ep
 				flowMatrix[rowInd][colInd] = flowMatrix[rowInd][colInd]+gamma*(guessMatrix[rowInd][colInd]-flowMatrix[rowInd][colInd]);
 
 		# calculo el costo total para evaluar la convergencia
-		totalCost = calculateTotalCost( G, flowMatrix, preflow );
+		relative_gap = calcGap( costMatrix, flowMatrix, preflow, guessMatrix );
 		counter += 1;
 	# para retornar 'counter' en caso de que se pida
 	res = flowMatrix if not testing else (flowMatrix,counter);
