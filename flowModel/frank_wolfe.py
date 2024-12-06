@@ -131,7 +131,6 @@ def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[list[float]]=None, ep
 	
 	relative_gap = float("inf")
 	gamma = float("inf") # es importante añadirlo a las condiciones, pues cuando gamma==0, el flujo no vuelve a cambiar
-
 	counter=0
 	while ( not epsilon >= relative_gap and gamma > 0 and counter < maxIter ):
 		# resuelvo el subproblema lineal de minimizacion

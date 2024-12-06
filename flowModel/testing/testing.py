@@ -24,6 +24,7 @@ from numericalMethodsAndFunctions import *
 from vulnerability_randomCombination import *
 from network import Graph, Objective
 from pathAlgorithm import *
+from conjFrankWolfe import *
 
 # testing utilities
 meinInf=1;meinTope =10;
@@ -207,7 +208,7 @@ def checkFrankWolfeRandom( seed:int, iterations:int, dim : int, density:float, d
 	maxIter : La cantidad máxima de iteraciones de Frank-Wolfe a realizar.
 	"""
 	random.seed( seed );
-	data = []
+	data = []; tData=[];
 	for it in range(iterations):
 		G = randomGraph( dim, density );
 		obj = Objective( dim )
@@ -219,17 +220,28 @@ def checkFrankWolfeRandom( seed:int, iterations:int, dim : int, density:float, d
 		start_time = time.time()
 		matFlow, myIterations = frank_wolfe( G, listOD, epsilon=epsilon, testing = True, maxIter=maxIter );
 		myTime = time.time() - start_time;
-		
+
 		mini, maxi = checkMaxMinCost( matFlow, G, listOD );
+
+		start_time = time.time()
+		cflow, cIterations =conjugate_frankWolfe(G, listOD, epsilon=epsilon,maxIter=maxIter,testing=True)
+		myTime_conj = time.time() -start_time
+		
+		cmini, cmaxi = checkMaxMinCost( cflow, G, listOD )
 
 		# guardo los datos
 		for i in range(len(listOD)):
-			dif = -1 if maxi[i] == 0 else (maxi[i]-mini[i])/maxi[i];
-			data.append( (it+1, listOD[i][2], dif, (mini[i],maxi[i]), myIterations, myTime ) );
+			rel_fun = lambda x,y: (x-y)/y
+			dif = -1 if maxi[i] == 0 else rel_fun(maxi[i],mini[i]);
+			cdif = -1 if cmaxi[i]==0 else rel_fun(cmaxi[i],cmini[i]);
+			data.append( (it+1, dif, (mini[i],maxi[i]), cdif, (cmini[i],cmaxi[i]) ) );
+		tData.append((myIterations,myTime,cIterations,myTime_conj));
 
 	# imprimo las tablas para ver los datos bonitos
 	tmp = lambda x: "%.10f"%(x) if type(x)==float else ("%.6f _ %.6f"%(x[0],x[1])if type(x)==tuple else str(x))
-	printTable( [("run",8),("flow",20),("path diff",20),("path bounds",35),("iterations",15),("time",20)], data, title="Resultados pruebas frank-wolfe",fun=tmp,numerated=False )
+	printTable( [("run",8),("FW diff",20),("FW bounds",35),("CFW diff",20),("CFW bounds",35)], data, title="Resultados convergencia (conjugate)frank-wolfe",fun=tmp,numerated=False )
+	print()
+	printTable([("FW iter",20),("FW time",22),("CFW iter",20),("CFW time",22)],tData,title="Tiempos (conjugate)Frank-Wolfe",numerated=True)
 	print()
 
 
@@ -403,13 +415,13 @@ def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, p
 
 
 def main():
-	epsilon = 1e-6
-	updates = False
-	seed = 8766843
-	checkFrankWolfeRandom( seed=seed, iterations=5, dim=15, density=40,densOD=5, epsilon=epsilon, updates=updates, maxIter=float("inf") );
-	checkMinimizeMergeRandom( seed=seed, iterations=10, dim=50,density=50, epsilon=epsilon, updates=updates );
-	comparingPolynomialValuesToIterativeCalculation( seed=seed, iterations=10, perPoly=20, matSz=100, density=50, updates=updates,doMax=True );
-	printAllMaxMinCostDif()
+	epsilon = 1e-12
+	updates = True
+	seed = 2165468
+	checkFrankWolfeRandom( seed=seed, iterations=5, dim=20, density=40,densOD=5, epsilon=epsilon, updates=updates, maxIter=500 );
+	#checkMinimizeMergeRandom( seed=seed, iterations=10, dim=50,density=50, epsilon=epsilon, updates=updates );
+	#comparingPolynomialValuesToIterativeCalculation( seed=seed, iterations=10, perPoly=20, matSz=100, density=50, updates=updates,doMax=True );
+	#printAllMaxMinCostDif()
 	pass
 
 if __name__ == "__main__":

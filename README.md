@@ -13,11 +13,12 @@ _| |_
 * En utils\visualization.py estoy usando dos librerias distintas para hacer la interfaz con excel. Debo quedarme con solo una porque eso esta raro.
 * Mi implementacion de Fortune's Algorithm (for Delaunay Triangulation) tiene algunos problemas cuando dos puntos tienen el mismo 'y'.
 * Mi implementacion de 'createVoronoiGraph' puede tener bugs si dos elementos tienen |p1.y-p2.y| <= EPS
-* Debo, eventualmente, generar una representacion de lista de aristas del grafo. Esto porque los grafos con los que trabajaremos casi siempre seran poco densos [E=O(n) porque usualmente seran grafos planares ]
-* Revisar tips&tricks de Frank-Wolfe UE para mejorar la convergencia (en algun momento lei de la documentacion de AEquilibrae algunas cosas que decian ayudaban en esto).
+* Debo??, eventualmente????, generar una representacion de lista de aristas del grafo. Esto porque los grafos con los que trabajaremos casi siempre seran poco densos [E=O(n) porque usualmente seran grafos planares ]
 * Repeti codigo en utils\testing\testing.py y flowModel\testing\testing.py (la funcion 'randomMatrix' ), tambien entre randomGraphModels\testing\testing.py y utils\testing\testing.py (displayPolygon)
 * ¿Hacer pruebas unitarias de lo que ocurre en utils\pathAlgorithms.py?
 * Me parece un poco extraño el funcionamiento del argumento 'obj' de 'dijkstra' en utils\pathAlgorithm.py
 * En randomGraphModels\voronoyNetwork.py hay otra implementacion de Dijkstra y hay un disjoint set union-find(DSU)
 * Simplificar la interfaz hacia la implementacion de mi voronoi-based-network en randomGraphModels\
 * Siento que entre flowModel\operational_allCombination.py y flowModel\vulnerability_allCombination.py estoy repitiendo mucho codigo en la parte de los llamados a la funcion del costo
+* Agregar documentacion para flowModel\conjFrankWolfe.py y flowModel\testing\convergenceTntpComparisonTest.py
+* Probar con otras redes en .tntp del repo????
