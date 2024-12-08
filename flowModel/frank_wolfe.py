@@ -76,8 +76,8 @@ def getCostMatrix( G:Graph, flowMatrix:list[list[float]], preflow:list[list[floa
 	costMatrix = [[ 0 for _ in range(dim)] for _ in range(dim) ];
 	for rowInd in range(dim):
 		for colInd in range(dim):
-			totalFlow = flowMatrix[rowInd][colInd] + preflow[rowInd][colInd];
 			if ( G.t0[rowInd][colInd] == 0 ): continue;
+			totalFlow = flowMatrix[rowInd][colInd] + preflow[rowInd][colInd];
 			costMatrix[rowInd][colInd] = evaluateBPR( totalFlow, G.t0[rowInd][colInd], G.cap[rowInd][colInd], G.rt[rowInd][colInd] );
 	return costMatrix;
 

@@ -147,14 +147,22 @@ def stdoutDatOutput( dat:list[tuple] ) -> None:
 		( aristas irrumpidas,  indice/valor asociado )
 	]
 	"""
+	def printAValue(value):
+		if ( value == float("inf") ):
+			print( " Inf",end="" );
+		elif ( math.isnan( value ) ):
+			print( " NaN",end="" );
+		else:
+			print( " %f" %( value ),end="" );
 	for pth, value in dat:
 		print( convertPathString( pth ), end="" );
-		if ( value == float("inf") ):
-			print( " Inf" );
-		elif ( math.isnan( value ) ):
-			print( " NaN" );
+		if ( type(value) == tuple ):
+			for act in value:
+				printAValue( act )
 		else:
-			print( " %f" %( value ) );
+			printAValue(value)
+		print()
+		
 	print();
 
 #########################################################################################################

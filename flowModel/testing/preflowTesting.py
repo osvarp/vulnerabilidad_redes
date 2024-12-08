@@ -100,6 +100,6 @@ def stressTest( statusPrint:bool=False, maxIter:int=float("inf"), epsilon:float=
 	writeTable( outFile, obj.dem,      (testAmount*3+6+3*dim,0),sheetName=outSheet, tableName="Matriz de demanda (en personas)")
 
 if __name__ == "__main__":
-	stressTest(statusPrint=True,maxIter=float("inf"), epsilon=1e-6, displayGraph=True );
+	stressTest(statusPrint=True,maxIter=float("inf"), epsilon=1e-15, displayGraph=True );
 
 

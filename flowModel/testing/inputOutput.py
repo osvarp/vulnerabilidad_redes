@@ -89,16 +89,16 @@ def main( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1, option:str="
 		obj = Objective( dim )
 		obj.dem = readMatrix( dim );
 		if ( option=="all" ):
-			dat = vulnerabilityAllCombination( G, obj, cantArcos, epsilon=epsilon, maxIter=maxIter );
+			dat = vulnerabilityAllCombination( G, obj, cantArcos, epsilon=epsilon, maxIter=maxIter,allData=False	 );
 			
 			if(prnt&1 == 1 ): stdoutDatOutput( dat );
 			if(prnt&2 == 2 ): displayFromDat(dat,obj.dem,dim,ind=it);
 			if(prnt&4 == 4 ): excelDatOutput(dat,ind=it);
 		elif ( option == "random" ):
-			dat,code= vulnerabilityRandomCombination( n, G, obj,maxIter=maxIter,epsilon=epsilon )
-			refinedDat=list(map( lambda pair: (code.decode(pair[0]),pair[1]) ,dat.items()))
-			if (prnt&1 == 1 ): stdoutDatOutput( refinedDat );
-			if (prnt&4 == 4 ): excelDatOutput(refinedDat,ind=it );
+			dat= vulnerabilityRandomCombination( n, G, obj,maxIter=maxIter,epsilon=epsilon )
+
+			if (prnt&1 == 1 ): stdoutDatOutput( dat );
+			if (prnt&4 == 4 ): excelDatOutput(dat,ind=it );
 		elif ( option == "operational"):
 			scenario=[]
 			scenNum = int(myGetLine()[0])

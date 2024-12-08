@@ -7,7 +7,7 @@ from itertools import combinations
 #https://docs.python.org/3/library/itertools.html#itertools.combinations
 
 import __init__
-from vulnerability_allCombination import *
+from networkCost_model import scenario_index
 from network import Graph, Objective
 
 def invertScenario( fullScenario:list[tuple], complement:list[tuple] ) -> list[tuple]:
@@ -35,7 +35,7 @@ def invertScenario( fullScenario:list[tuple], complement:list[tuple] ) -> list[t
 			ind1 += 1;
 	return scen;
 
-def operationalAllCombination( G:Graph, obj:Objective,scenario:list[tuple], cantArcos:int, maxIter:int=float('inf'),epsilon:float=1e-6 ):
+def operationalAllCombination( G:Graph, obj:Objective, scenario:list[tuple], cantArcos:int, maxIter:int=float('inf'),epsilon:float=1e-6 ):
 	"""
 	Parameters
 	----------
@@ -61,29 +61,7 @@ def operationalAllCombination( G:Graph, obj:Objective,scenario:list[tuple], cant
 	"""
 	dim = len(G.t0)
 	# Calculo las combinatoria de las aristas de cada escenario
-	allComb = combinations( scenario, len(scenario)-cantArcos );
-	
-	demCopy = [[0 for _ in range(dim)] for _ in range(dim)]
-	for O in range(dim):
-		for D in range(dim):
-			demCopy[O][D] = obj.dem[O][D]
-			obj.dem[O][D] = (obj.dem[O][D])/personaPorCamion
-	
-	# Calculo el costo Total del sistema base
-	costoTotSistemaBase = costoTotalScenario( (), obj, G, maxIter=maxIter,epsilon=epsilon );
-	raw_dat = [([],costoTotSistemaBase)];# este es para revisar de vez en cuando los costos asignados
-	
-	dat =[];
-	for raw_comb in allComb:
-		# Calculo el costo total del escenario
-		costoTotSistemaEscenario = costoTotalScenario( raw_comb, obj, G, maxIter=maxIter,epsilon=epsilon );
-		# manejo 'edge cases'
-		comb = invertScenario( scenario, raw_comb )
-		if ( costoTotSistemaEscenario == float("inf") ):
-			dat.append( ( comb, float("inf") ) );
-		else:
-			dat.append( ( comb, (costoTotSistemaEscenario-costoTotSistemaBase)/costoTotSistemaBase ) );
-		raw_dat.append((comb,costoTotSistemaEscenario))
-	obj.dem = demCopy;
+	allComb = combinations( scenario, cantArcos );
+	dat = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon );
 	return dat;
 
