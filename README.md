@@ -19,5 +19,4 @@ _| |_
 * Me parece un poco extraño el funcionamiento del argumento 'obj' de 'dijkstra' en utils\pathAlgorithm.py
 * En randomGraphModels\voronoyNetwork.py hay otra implementacion de Dijkstra y hay un disjoint set union-find(DSU)
 * Simplificar la interfaz hacia la implementacion de mi voronoi-based-network en randomGraphModels\
-* Agregar documentacion para flowModel\conjFrankWolfe.py y flowModel\testing\convergenceTntpComparisonTest.py
-* Probar con otras redes en .tntp del repo????
+* Agregar documentacion para flowModel\conjFrankWolfe.py, flowModel\testing\convergenceTntpComparisonTest.py, flowModel\testing\inputOutput.py

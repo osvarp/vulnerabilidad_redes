@@ -6,23 +6,40 @@ Este archivo busca realizar el I/O de 'vulnerability_allCombination.py' para hac
 	Entradas y Salidas que soporta:
 
 Input:
-	* archivo normal:
-				<casos>
-				##### para cada caso i
-				<dim> <cantArcos>
-				<Matriz de impedanciaT0>
-				<Matriz de distancia >
-				<Matriz OD>
+	un .txt que tiene las siguientes partes:
+	<dim> <cantArcos>
+	1. lectura grafo ( .tntp, .xlsx, .txt )
+	2. lectura estrategia distribucion ( .xlsx, .txt )
+	3. lectura preflujo (.xlsx, null)
+	4. (para el caso operacional) lectura escenario (.txt)
+
+	Los .xlsx los lee en el siguiente formato:
+	<row> <column> <sheet-name>
+		- en donde se asume que 'row' y 'column' especifican la esquina superior izquierda de una 
+			matrix de 'dim'X'dim' en el archivo de excel
+
+	Los .txt los lee en el mismo archivo
+	
+	El .txt de (1) lo lee como 
+	<matriz t0>
+	<matriz dist>
+
+	el .txt de (2) lo lee como
+	<k>
+	<O_1> <D_1> <demanda_1> <delay_1>
+	...
+	<O_k> <D_k> <demanda_k> <delay_k>
+
+	El .txt de (3) lo lee como
+	<matriz preflujo>
+
+	El .txt de (4) lo lee como
+	<k>
+	<u_1> <v_1> <rehabilitation-time_1>
+	...
+	<u_k> <v_k> <rehabilitation-time_k>
 
 
-	* basado en .tntp: lee un archivo compuesto por 
-				<cantArcos>
-				<filename>.tntp
-				p
-				O1 D1 Demanda1
-				...
-				Op Dp Demandap
-						del .tntp saca las matrices de impedanciaT0 y la distanceCost
 
 Output:
 	* stdout: Imprime por cada caso las aristas irrumpidas seguido del valor/indice asociado
@@ -52,10 +69,6 @@ from operational_allCombination import *
 
 from visualization import *
 
-#########################################################################################################
-######################################## Testing utilities ##############################################
-#########################################################################################################
-
 def createDatOp( dat,G:Graph ) :
 	# perdon por esta busqueda lineal. Me da pereza hacerlo mejor
 	dim = len(G.t0)
@@ -65,119 +78,130 @@ def createDatOp( dat,G:Graph ) :
 			if ( G.t0[u][v]>0 ):
 				dat2.append( ([(u,v)],-1) )
 	for edge, val in dat:
+		if ( edge == () ) : continue; # caso allData, scenario = ()
+		if ( type(val) == tuple ): val = val[0]; # caso allData
+
 		for ind in range(len(dat2)):
 			if ( edge[0] == dat2[ind][0][0] ):
 				dat2[ind] = (edge,val)
 	return dat2;
 
-def main( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1, option:str="all",n:int=1000, capacityConstant:float=1800 ):
-	"""
-	Lee de stdin los casos a ejecutar e imprime a stdout
-	las respuestas (con el mismo formato que el matlab)
-	"""
-	iterations = int(stdin.readline());
+def read_graph( fname:str, dim:int ) -> Graph:
+	G = Graph( dim )
+	if ( ".tntp" in fname ):
+		G=readFile( fname );
+	elif( ".xlsx" in fname ):
+		st,en,sheetname = myGetLine()
+		G.t0 = readExcelMat( fname, dim , (int(st),int(en)) ,sheetname )
 
-	for it in range(iterations):
-		print( "progreso [%d/%d]" % ( it+1, iterations ), file=stderr );
+		st,en,sheetname = myGetLine()
+		G.dist = readExcelMat( fname, dim , (int(st),int(en)) ,sheetname )
+	elif ( ".txt" in fname ):
+		G.t0 = readMatrix( dim )
+		G.dist = readMatrix( dim )
+	else:
+		print("Error: no se sabe leer el grafo")
+	return G
 
-		dim, cantArcos = map(int,myGetLine());
-		G = Graph( dim )
-		G.t0 = readMatrix( dim );
-		G.dist = readMatrix( dim );
-		G.cap=[[capacityConstant for _ in range(dim)] for _ in range(dim)]
-
-		obj = Objective( dim )
-		obj.dem = readMatrix( dim );
-		if ( option=="all" ):
-			dat = vulnerabilityAllCombination( G, obj, cantArcos, epsilon=epsilon, maxIter=maxIter,allData=False	 );
-			
-			if(prnt&1 == 1 ): stdoutDatOutput( dat );
-			if(prnt&2 == 2 ): displayFromDat(dat,obj.dem,dim,ind=it);
-			if(prnt&4 == 4 ): excelDatOutput(dat,ind=it);
-		elif ( option == "random" ):
-			dat= vulnerabilityRandomCombination( n, G, obj,maxIter=maxIter,epsilon=epsilon )
-
-			if (prnt&1 == 1 ): stdoutDatOutput( dat );
-			if (prnt&4 == 4 ): excelDatOutput(dat,ind=it );
-		elif ( option == "operational"):
-			scenario=[]
-			scenNum = int(myGetLine()[0])
-			for _ in range(scenNum):
-				u,v,rt=map(int,myGetLine())
-				scenario.append( (u-1,v-1) );
-				G.rt[u-1][v-1] = rt;
-
-			dat = operationalAllCombination( G, obj, scenario, cantArcos,maxIter=maxIter,epsilon=epsilon )
-
-			if (prnt&1==1): stdoutDatOutput( dat )
-			if (prnt&2==2 and cantArcos==1): 
-				displayFromDat(createDatOp( dat,G ),obj.dem,dim,ind=it)
-			if (prnt&4==4):excelDatOutput(dat,ind=it)
-
-def testInFile( maxIter:int=float('inf'), epsilon:float=1e-6, prnt:int=1,option:str="vulnerability" ):
-	"""
-	Lee archivos de la forma
-	
-	filename.tntp
-	pairs
-	
-	O(1) D(1) Demanda(1)
-	O(2) D(2) Demanda(2)
-	...
-	O(pairs) D(pairs) Demanda(pairs)
-
-	donde filename.tntp es el nombre de un archivo 'tntp'
-	"""
-	cantArcos = int(myGetLine()[0])
-	name = myGetLine()[0]
-	G=readFile( name );
-
-	dim = len(G.t0) # 60 km/h rural flujo-libre
-	G.cap = [[2000 for _ in range(dim)] for _ in range(dim) ]
-
+def read_distStrat( fname:str, dim:int ) -> Objective:
 	obj = Objective( dim )
-	obj.dem = readDisperseOD( dim );
+	if ( ".tntp" in fname ):
+		print("Error: todavia no pongo esto de leer de un .tntp la estrategia")
+	elif( ".xlsx" in fname ):
+		st,en,sheetname = myGetLine()
+		obj.dem = readExcelMat( fname, dim , (int(st),int(en)) ,sheetname )
+	elif ( ".txt" in fname ):
+		n = int(myGetLine()[0])
+		for _ in range(n):
+			u,v,demand,delay=map(int,myGetLine())
+			u-=1; v-=1; # cambiar la indexacion
+			obj.dem[u][v] = demand;
+			obj.delay[u][v]=delay;
+	else:
+		print("Error: no se sabe leer la estrategia")
+	return obj
 
-	if ( option=="vulnerability" ):
-		dat = vulnerabilityAllCombination( G, obj, cantArcos, epsilon=epsilon, maxIter=maxIter );
-	elif( option=="operational"):
-		G.rt = readDisperseOD( dim );
+def read_preflow( fname:str, dim:int ) -> list[list[float]]:
+	pref = [[0 for _ in range(dim)] for _ in range(dim)]
+	if( ".xlsx" in fname ):
+		st,en,sheetname = myGetLine()
+		pref = readExcelMat( fname, dim , (int(st),int(en)) ,sheetname )
+	elif ( ".txt" in fname ):
+		pref = readMatrix( dim )
+	elif ( fname == "null"):
+		pass
+	else:
+		print("Error: no se sabe leer el preflujo")
+	return pref
+
+def read_scenario( fname:str, dim:int ):
+	if ( ".txt" in fname ):
+		rt = readDisperseOD( dim );
 		scenario=[]
 		for u in range(dim):
 			for v in range(dim):
-				if ( G.rt[u][v]>0 ):
+				if ( rt[u][v]>0 ):
 					scenario.append( (u,v) );
-				#G.rt[u][v] = 0
-		dat = operationalAllCombination( G, obj, scenario, cantArcos, epsilon=epsilon,maxIter=maxIter)
-		dat.sort()
-	if(prnt&1==1): stdoutDatOutput( dat );
-	if(prnt&2==2 and cantArcos==1): 
-		if ( option == "vulnerability" ):
-			dat2 = dat
-		elif ( option == "operational" ):
-			dat2 = createDatOp( dat,G )
-		displayFromDat(dat2,obj.dem,dim);
-	if(prnt&4==4): excelDatOutput(dat)
+	else:
+		print("Error: no se sabe leer el escenario:",fname)
+	return scenario, rt
+
+def main( maxIter:int=float("inf"),epsilon:float=1e-6,prnt:int=1,allData:bool=False,model:int=0 ):
+	dim, cantArcos = map(int,myGetLine());
+
+	fname = myGetLine()[0]
+	G = read_graph( fname, dim )
+	fname = myGetLine()[0]
+	obj = read_distStrat( fname, dim )
+	fname = myGetLine()[0]
+	obj.predem = read_preflow( fname, dim )
+
+	# nota: esta parte es para hacer las pruebas de bajarle al preflujo un toque
+	tot:float = 0
+	for u in range(dim):
+		for v in range(dim):
+			obj.predem[u][v] = obj.predem[u][v]/4
+			tot += obj.predem[u][v]
+	print("lo hacemos con un total de",tot)
+	
+	if ( model == 0):
+		fname = myGetLine()[0]
+		scenario, G.rt = read_scenario( fname,dim )		
+
+	g_disp:bool=False
+	if ( model == 0 ):
+		print("aplicamos el modelo operacional")
+		dat = operationalAllCombination( G, obj, scenario, cantArcos, maxIter=maxIter, epsilon=epsilon,allData=allData )
+		g_disp = cantArcos==1
+	elif ( model == 1 ):
+		print("aplicamos el modelo de vulnerabilidad")
+		dat = vulnerabilityAllCombination( G, obj, cantArcos,maxIter=maxIter,epsilon=epsilon,allData=allData)
+		g_disp = cantArcos==1
+	elif ( model == 2 ):
+		print("aplicamos el modelo de vulnerabilidad con escenarios pseudo-aleatorios")
+		dat= vulnerabilityRandomCombination( cantArcos, G, obj,maxIter=maxIter,epsilon=epsilon,allData=allData )
+		g_disp = False
+	else:
+		print("Error: no se sabe que modelo aplicar")
+	if (prnt&1==1): stdoutDatOutput( dat )
+	if (prnt&2==2 and g_disp ): 
+		displayFromDat(createDatOp( dat,G ) if model==0 else dat,obj.dem,dim)
+	if (prnt&4==4):excelDatOutput(dat)
+
 
 
 if __name__ == "__main__":
 	epsilon=1e-20
-
-
-	theTest = 1;
-	if ( len(argv)>=2 ): theTest=int(argv[1]);
+	allData = True
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
 	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
 	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
-	if ( len(argv) >= 3 ): thePrnt=int(argv[2]);
+	
+	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 
-	if(theTest==1):main(prnt=thePrnt,option="all");
-	elif(theTest==2):main(prnt=thePrnt,option="random",n=10)
-	elif(theTest==3):testInFile( prnt=thePrnt )
-	elif(theTest==4):main(prnt=thePrnt,option="operational",n=1)
-	elif(theTest==5):testInFile(prnt=thePrnt,option="operational",epsilon=epsilon)
-	else: print("El numero no hace nada ");
+	theModel = 0;
+	if ( len(argv) >= 3 ): theModel=int(argv[2]);
 
-	#print(personaPorCamion,costoPorToneladaPorKm,toneladaPorCamion)
+	main(epsilon=epsilon,allData=allData,model=theModel,prnt=thePrnt)

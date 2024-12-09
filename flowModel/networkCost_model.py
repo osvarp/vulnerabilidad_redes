@@ -66,7 +66,7 @@ def sparseMat( mat:list[list[float]] ) -> list[tuple[float]]:
 				res.append( (row,col,mat[row][col]) );
 	return res;
 
-def costoLogisticoTotal( flowMatrix:list[list[float]], dist:list[list[float]] ) -> float:
+def costoLogisticoTotal( flowMatrix:list[list[float]],preflow, dist:list[list[float]] ) -> float:
 	"""
 	Calcula el CostoLogisticoTotal segun lo descrito en el reporte (separado por arista/via)
 
@@ -79,7 +79,9 @@ def costoLogisticoTotal( flowMatrix:list[list[float]], dist:list[list[float]] ) 
 	res:float = 0;
 	for u in range(dim):
 		for v in range(dim):
-			res += flowMatrix[u][v]*dist[u][v]*toneladaPorCamion*costoPorToneladaPorKm;
+			if( flowMatrix[u][v]+1e-2 < preflow[u][v]  ):print(flowMatrix[u][v],preflow[u][v]);
+			res += (flowMatrix[u][v]-preflow[u][v])*toneladaPorCamion*costoPorToneladaPorKm
+			#res += flowMatrix[u][v]*dist[u][v]*toneladaPorCamion*costoPorToneladaPorKm;
 	return res;
 
 def costoPrivacionTotal( timeCost:list[list[float]], obj:Objective ) -> float:
@@ -148,7 +150,7 @@ def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:in
 
 	if ( algorithm == "FW" ): UE_solver = frank_wolfe
 	elif( algorithm == "CFW" ): UE_solver=conjugate_frankWolfe
-	
+	"""
 	# calculo el preflujo
 	preflow = UE_solver( G, sparseMat(obj.predem), maxIter=maxIter, epsilon=epsilon );
 
@@ -159,11 +161,11 @@ def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:in
 	joinedDemand = [[obj.dem[u][v]+obj.predem[u][v] for v in range(len(obj.dem))] for u in range(len(obj.dem))]
 	preflow = UE_solver(G, sparseMat(obj.predem),maxIter=maxIter,epsilon=epsilon )
 	flowMatrix = UE_solver( G, sparseMat(joinedDemand), maxIter=maxIter,epsilon=epsilon )
-	"""
+	
 
 	timeCost = getCostMatrix( G, flowMatrix, preflow );
 	# calcula el costo total del escenario
-	costoLogistico = costoLogisticoTotal(flowMatrix, G.dist)
+	costoLogistico = costoLogisticoTotal(flowMatrix,preflow, G.dist)
 	costoPrivacion = costoPrivacionTotal(timeCost,obj)
 	costoTotal = costoLogistico + costoPrivacion;
 

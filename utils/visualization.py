@@ -154,6 +154,9 @@ def stdoutDatOutput( dat:list[tuple] ) -> None:
 			print( " NaN",end="" );
 		else:
 			print( " %f" %( value ),end="" );
+	print("scenario _ index",end="")
+	if (type(dat[0][1])==tuple): print( "_ socialCost _ logisticCost _ privationCost ",end="" )
+	print()
 	for pth, value in dat:
 		print( convertPathString( pth ), end="" );
 		if ( type(value) == tuple ):
@@ -202,11 +205,22 @@ def excelDatOutput( dat:list[tuple], ind:int=0 ) -> None:
 	workbook = xlsxwriter.Workbook("respuesta"+str(ind)+".xlsx")
 	worksheet = workbook.add_worksheet()
 
+	cnt=1
 	for it in range(len(dat)):
 		raw_pth,value=dat[it]
 		str_pth = convertPathString( raw_pth );
 		worksheet.write( it, 0, str_pth )
-		worksheet.write( it, 1, value );
+		if ( type(value) == tuple ):
+			for i in range(len(value)):
+				worksheet.write(it,i+1,value[i])
+			cnt=5
+		else:
+			worksheet.write( it, 1, value );
+			cnt =2
+	names = ["scenario","index","social cost", "logistic cost", "privation cost"]
+	for i in range(cnt):
+		worksheet.write(len(dat),i,names[i])
+
 	workbook.close();
 
 def create_clean_xlsx( fileName:str, sheetName:str ) :
@@ -274,9 +288,14 @@ def displayFromDat( dat:list[tuple], matrizOD:list[list[float]], dim:int, ind:in
 	# encuentro los limites
 	maxi = 0
 	for edge, val in dat:
+		if ( type(val) == tuple ): val = val[0];
+
 		maxi = max( maxi, val )
 	# añado las aristas
 	for edge, val in dat:
+		if ( edge == () ): continue; # caso allData, escenario vacio
+		if ( type(val) == tuple ): val = val[0]; # caso allData
+
 		u,v = edge[0]
 		wg = val/maxi*10 if (maxi>0) else 0;
 		net.add_edge( u, v, label="%.2f"%(val) if val > 0 else "", title=val, width=wg )#,value=val );
