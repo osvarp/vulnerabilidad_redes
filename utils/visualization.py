@@ -155,7 +155,7 @@ def stdoutDatOutput( dat:list[tuple] ) -> None:
 		else:
 			print( " %f" %( value ),end="" );
 	print("scenario _ index",end="")
-	if (type(dat[0][1])==tuple): print( "_ socialCost _ logisticCost _ privationCost ",end="" )
+	if (type(dat[0][1])==tuple): print( "_ socialCost _ transportCost _ logisticCost _ privationCost ",end="" )
 	print()
 	for pth, value in dat:
 		print( convertPathString( pth ), end="" );
@@ -213,11 +213,11 @@ def excelDatOutput( dat:list[tuple], ind:int=0 ) -> None:
 		if ( type(value) == tuple ):
 			for i in range(len(value)):
 				worksheet.write(it,i+1,value[i])
-			cnt=5
+			cnt=6
 		else:
 			worksheet.write( it, 1, value );
 			cnt =2
-	names = ["scenario","index","social cost", "logistic cost", "privation cost"]
+	names = ["scenario","index","social cost", "transport cost", "logistic cost", "privation cost"]
 	for i in range(cnt):
 		worksheet.write(len(dat),i,names[i])
 

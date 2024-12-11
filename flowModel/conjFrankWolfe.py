@@ -55,7 +55,7 @@ def conjugate_frankWolfe( G:Graph, listOD:list[tuple], preflow:list[list[float]]
 			for v in range(dim):
 				flowMatrix[u][v] = flowMatrix[u][v] + gamma*(direction[u][v]-flowMatrix[u][v])
 
-		relative_gap = calcGap( costMatrix, flowMatrix, preflow, guessMatrix );
+		relative_gap = calcGap( costMatrix, flowMatrix, guessMatrix );
 		if ( gamma == 0 ): prev_cero_gamma += 1;
 		else: prev_cero_gamma = 0
 		counter += 1

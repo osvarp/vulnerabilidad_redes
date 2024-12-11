@@ -68,11 +68,13 @@ def minimizationOracle( costMatrix:list[list[float]], listOD:[tuple] ) -> list[f
 		updateBatch( lst, len(listOD) );
 	return flowMatrix;
 	
-def getCostMatrix( G:Graph, flowMatrix:list[list[float]], preflow:list[list[float]] ) -> list[list[float]]:
+def getCostMatrix( G:Graph, flowMatrix:list[list[float]], preflow:list[list[float]]=None ) -> list[list[float]]:
 	"""
 	Evalua las funciones BPR segun el flujo y T0.
 	"""
 	dim = len(G.t0);
+	if ( preflow == None ): preflow = [[0 for _ in range(dim)] for _ in range(dim)]
+
 	costMatrix = [[ 0 for _ in range(dim)] for _ in range(dim) ];
 	for rowInd in range(dim):
 		for colInd in range(dim):
@@ -81,7 +83,7 @@ def getCostMatrix( G:Graph, flowMatrix:list[list[float]], preflow:list[list[floa
 			costMatrix[rowInd][colInd] = evaluateBPR( totalFlow, G.t0[rowInd][colInd], G.cap[rowInd][colInd], G.rt[rowInd][colInd] );
 	return costMatrix;
 
-def calcGap( costMatrix:list[list[float]], flowMatrix:list[list[float]], preflow:list[list[float]], guessMatrix:list[list[float]] ) -> float :
+def calcGap( costMatrix:list[list[float]], flowMatrix:list[list[float]], guessMatrix:list[list[float]] ) -> float :
 	"""
 	Calculo la relative gap del sistema. Este criterio fue recomendado en:
 	https://www.aequilibrae.com/python/latest/modeling_with_aequilibrae/static_traffic_assignment/multi_class_equilibrium.html
@@ -90,7 +92,7 @@ def calcGap( costMatrix:list[list[float]], flowMatrix:list[list[float]], preflow
 	fullCost:float=0; aonCost:float = 0;
 	for u in range(dim):
 		for v in range(dim):
-			fullCost += costMatrix[u][v]*(flowMatrix[u][v]+preflow[u][v])
+			fullCost += costMatrix[u][v]*flowMatrix[u][v]
 			aonCost += costMatrix[u][v]*guessMatrix[u][v]
 	return 0 if fullCost == 0 else abs(fullCost-aonCost)/fullCost;
 
@@ -146,7 +148,7 @@ def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[list[float]]=None, ep
 				flowMatrix[rowInd][colInd] = flowMatrix[rowInd][colInd]+gamma*(guessMatrix[rowInd][colInd]-flowMatrix[rowInd][colInd]);
 
 		# calculo el costo total para evaluar la convergencia
-		relative_gap = calcGap( costMatrix, flowMatrix, preflow, guessMatrix );
+		relative_gap = calcGap( costMatrix, flowMatrix, guessMatrix );
 		counter += 1;
 	# para retornar 'counter' en caso de que se pida
 	res = flowMatrix if not testing else (flowMatrix,counter);

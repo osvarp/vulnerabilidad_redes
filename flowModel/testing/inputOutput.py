@@ -135,13 +135,16 @@ def read_preflow( fname:str, dim:int ) -> list[list[float]]:
 	return pref
 
 def read_scenario( fname:str, dim:int ):
+	rt = [[0 for _ in range(dim)] for _ in range(dim)]
 	if ( ".txt" in fname ):
-		rt = readDisperseOD( dim );
+		n = int(myGetLine()[0])
+		
 		scenario=[]
-		for u in range(dim):
-			for v in range(dim):
-				if ( rt[u][v]>0 ):
-					scenario.append( (u,v) );
+		for _ in range(n):
+			u,v,reh_time = myGetLine()
+			u=int(u)-1; v=int(v)-1; reh_time=float(reh_time)
+			rt[u][v] = reh_time
+			scenario.append( (u,v) )
 	else:
 		print("Error: no se sabe leer el escenario:",fname)
 	return scenario, rt
@@ -160,10 +163,12 @@ def main( maxIter:int=float("inf"),epsilon:float=1e-6,prnt:int=1,allData:bool=Fa
 	tot:float = 0
 	for u in range(dim):
 		for v in range(dim):
-			obj.predem[u][v] = obj.predem[u][v]/4
+			obj.predem[u][v] = obj.predem[u][v]/32
 			tot += obj.predem[u][v]
 	print("lo hacemos con un total de",tot)
-	
+
+	G.cap = [ [2000 for _ in range(dim) ] for _ in range(dim) ]
+
 	if ( model == 0):
 		fname = myGetLine()[0]
 		scenario, G.rt = read_scenario( fname,dim )		
@@ -196,8 +201,8 @@ if __name__ == "__main__":
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
-	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
-	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
+	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
+	thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 
