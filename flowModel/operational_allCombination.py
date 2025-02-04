@@ -62,6 +62,6 @@ def operationalAllCombination( G:Graph, obj:Objective, scenario:list[tuple], can
 	dim = len(G.t0)
 	# Calculo las combinatoria de las aristas de cada escenario
 	allComb = combinations( scenario, cantArcos );
-	dat = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData );
+	dat = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData, toIndex={"priv","logi"} );
 	return dat;
 

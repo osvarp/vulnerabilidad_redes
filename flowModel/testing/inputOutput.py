@@ -128,6 +128,11 @@ def read_preflow( fname:str, dim:int ) -> list[list[float]]:
 		pref = readExcelMat( fname, dim , (int(st),int(en)) ,sheetname )
 	elif ( ".txt" in fname ):
 		pref = readMatrix( dim )
+	elif ( "disperse" in fname ):
+		n = int(myGetLine()[0]);
+		for _ in range(n):
+			u,v,demand=map(int,myGetLine());
+			pref[u][v] = demand;
 	elif ( fname == "null"):
 		pass
 	else:
@@ -159,13 +164,15 @@ def main( maxIter:int=float("inf"),epsilon:float=1e-6,prnt:int=1,allData:bool=Fa
 	fname = myGetLine()[0]
 	obj.predem = read_preflow( fname, dim )
 
+	"""
 	# nota: esta parte es para hacer las pruebas de bajarle al preflujo un toque
 	tot:float = 0
 	for u in range(dim):
 		for v in range(dim):
-			obj.predem[u][v] = obj.predem[u][v]/32
+			obj.predem[u][v] = obj.predem[u][v]/8;
 			tot += obj.predem[u][v]
 	print("lo hacemos con un total de",tot)
+	"""
 
 	G.cap = [ [2000 for _ in range(dim) ] for _ in range(dim) ]
 
@@ -177,6 +184,20 @@ def main( maxIter:int=float("inf"),epsilon:float=1e-6,prnt:int=1,allData:bool=Fa
 	if ( model == 0 ):
 		print("aplicamos el modelo operacional")
 		dat = operationalAllCombination( G, obj, scenario, cantArcos, maxIter=maxIter, epsilon=epsilon,allData=allData )
+		"""
+		# para el caso de experimento 1 (social vs. logistic)
+		v1 = [ (dat[i][0],dat[i][1][0]) for i in range(len(dat)) ]
+		v2 = [ (dat[i][0],dat[i][1][3]) for i in range(len(dat)) ]
+		v1.sort( key = lambda x: x[1] );
+		v2.sort( key = lambda x: x[1] );
+		is_eq=True
+		for i in range(len(v1)):
+			is_eq = is_eq and v1[i][0] == v2[i][0];
+		print( "is_eq", is_eq )
+		if ( not is_eq ):
+			print( v1 ); print(v2);
+		"""
+
 		g_disp = cantArcos==1
 	elif ( model == 1 ):
 		print("aplicamos el modelo de vulnerabilidad")
@@ -188,6 +209,7 @@ def main( maxIter:int=float("inf"),epsilon:float=1e-6,prnt:int=1,allData:bool=Fa
 		g_disp = False
 	else:
 		print("Error: no se sabe que modelo aplicar")
+	dat.sort( key = lambda act: -act[1][0] if type(act[1]) == tuple else -act[1] )
 	if (prnt&1==1): stdoutDatOutput( dat )
 	if (prnt&2==2 and g_disp ): 
 		displayFromDat(createDatOp( dat,G ) if model==0 else dat,obj.dem,dim)
@@ -201,8 +223,8 @@ if __name__ == "__main__":
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
-	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
-	thePrnt|=4 # el 2^2 = 4 para imprimir en excel
+	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
+	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 

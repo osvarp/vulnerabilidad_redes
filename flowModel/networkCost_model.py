@@ -29,7 +29,7 @@ VSTV = 9000/dolar_pesos # Valor Subjetivo del Tiempo de Viaje en dolares/hora _ 
 
 # funcion de costo de privacion por persona
 a = 0.0216255; b = 0.052425; c = 0.8272;
-DeprivationFunction = lambda t : a*t**2 + b*t + c
+DeprivationFunction = lambda t : a*(t**2) + b*t + c
 
 identificadorFuncionActual=str(a)+" T^2 * "+str(b)+" T * " +str(c); # nomas para imprimir más rato
 # a,b,c estan en dolares
@@ -109,11 +109,12 @@ def costoLogisticoTotal( listOD:list[tuple], travelTime:list[float] ) -> float:
 
 	Notes
 	-----
-		* travelTime entra en horas
+		* travelTime entra en horas. (siendo muy estrictos, travelTime esta en horas/auto para un
+			camino, pero como asumimos equilibrio, esto se puede ver como horas del par OD)
 		* Demand_i esta en camiones
 	"""
 	dim:int = len(listOD);
-	res:float = 0;
+	res:float = 0; tmp=0;
 	for i in range(dim):
 		_, _, Demand = listOD[i];
 		res += costoPorTonHr * travelTime[i] * Demand * toneladaPorCamion
@@ -123,7 +124,7 @@ def costoPrivacionTotal( listOD:list[tuple], travelTime:list[float], delay:list[
 	"""
 	Calcula el CostoPrivacionTotal segun lo descrito en el reporte (separado por par OD)
 
-		Parameters
+	Parameters
 	----------
 	listOD : [(O_1,D_1,Demand_1),...,(O_k,D_k,Demand_k)]
 	travelTime: travelTime[i] contiene el tiempo de ir de listOD[i][0] a listOD[i][1]
@@ -131,19 +132,20 @@ def costoPrivacionTotal( listOD:list[tuple], travelTime:list[float], delay:list[
 
 	Notes
 	-----
-		* travelTime, delay entra en horas
+		* travelTime, delay entra en horas (siendo muy estrictos, travelTime esta en horas/auto para 
+			un camino, pero como asumimos equilibrio, esto se puede ver como horas del par OD)
 		* Demand_i esta en camiones OD.
 		* DeprivationFunction : Horas -> US$/persona
 	"""
 	dim:int = len(listOD)
 
-	res:float = 0;
+	res:float = 0; tmp=0;
 	for ind in range(dim):
 		O,D,Demand = listOD[ind]
 		res += DeprivationFunction( travelTime[ind]+delay[O][D] ) * personaPorCamion * Demand
 	return res;
 
-def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:int=float('inf'),epsilon:float=1e-6, algorithm:str="CFW", allData:bool=False ) -> float:
+def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:int=float('inf'),epsilon:float=1e-6, algorithm:str="CFW" ) -> float:
 	"""
 	Parameters
 	----------
@@ -153,12 +155,10 @@ def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:in
 	maxIter: La cantidad maxima de iteraciones a ejecutar en cada subproblema de Equilibrio de Usuario
 	epsilon: La precicion/tolerancia a calcular el subproblema de Equilibrio de Usuario
 	algorithm : indica el algoritmo para calcular el UE. Opciones: "FW" Frank-Wolfe, "CFW" Conjugate Frank-Wolfe
-	allData : 'True' si queremos que retorne costo social,transporte,privacion,...
-				'False' si solo queremos que retorne el indicador
 
 	Returns
 	-------
-	El costo total del sistema para un escenario.
+	( costo de transporte, costo logistico, costo de privacion ) para el escenario ingresado
 
 	Notes
 	-----
@@ -167,7 +167,7 @@ def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:in
 		* obj.delay, G.t0, G.rt entra en horas
 		* G.cap entra en autos/hora
 	"""
-	dim = len(G.t0)
+	dim:int = len(G.t0)
 	# guarda los pesos de las aristas que hacen parte del escenario
 	scenarioEdges=[None for _ in range(len(scenario))]
 	for ind in range(len(scenario)):
@@ -177,12 +177,12 @@ def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:in
 
 	if ( algorithm == "FW" ): UE_solver = frank_wolfe
 	elif( algorithm == "CFW" ): UE_solver=conjugate_frankWolfe
+	else: print("No se que algoritmo es: %s" %(algorithm))
 
 	# Nota: joinedDemand tiene ya transformado a autos la demanda de obj.dem
-	joinedDemand = [[obj.dem[u][v]*equivalenciaCamionAuto +obj.predem[u][v] for v in range(len(obj.dem))] for u in range(len(obj.dem))]
+	joinedDemand = [[obj.dem[u][v]*equivalenciaCamionAuto +obj.predem[u][v] for v in range(dim)] for u in range(dim)]
 	preflow = UE_solver(G, sparseMat(obj.predem),maxIter=maxIter,epsilon=epsilon )
 	flowMatrix = UE_solver( G, sparseMat(joinedDemand), maxIter=maxIter,epsilon=epsilon )
-
 
 	# la matriz de tiempos (BPR evaluada)
 	preTimeCost = getCostMatrix( G, preflow )
@@ -196,17 +196,15 @@ def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:in
 	costoTransporte = costoTransporteTotal(timeCost, flowMatrix, preTimeCost, preflow )
 	costoLogistico = costoLogisticoTotal( listOD, travelTime )
 	costoPrivacion = costoPrivacionTotal( listOD, travelTime, obj.delay );
-	costoTotal = costoTransporte + costoLogistico + costoPrivacion;
 
 	# Restaura mImpedanciaT0 para que no afecte esta matriz por fuera de la funcion
 	for ind in range(len(scenario)):
 		u,v=scenario[ind];
 		G.t0[u][v], G.dist[u][v], G.cap[u][v], G.rt[u][v] = scenarioEdges[ind];
 		assert( flowMatrix[u][v] == 0 )
-	res = (costoTotal,costoTransporte,costoLogistico,costoPrivacion) if allData else costoTotal
-	return res;
+	return (costoTransporte,costoLogistico,costoPrivacion) 
 
-def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),epsilon:float=1e-6, algorithm:str="CFW",allData:bool=False ):
+def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),epsilon:float=1e-6, algorithm:str="CFW", toIndex:set[str]={"transp","logi","priv"}, allData:bool=False ):
 	"""
 	Parameters
 	----------
@@ -217,6 +215,9 @@ def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),
 	maxIter: La cantidad maxima de iteraciones a ejecutar en cada subproblema de Equilibrio de Usuario
 	epsilon: La precicion/tolerancia a calcular el subproblema de Equilibrio de Usuario
 	algorithm : indica el algoritmo para calcular el UE. Opciones: "FW" Frank-Wolfe, "CFW" Conjugate Frank-Wolfe
+	toIndex : un set que contiene cadenas que representan los costos que se han de agregar para hallar
+				el indice de un escenario. 'transp' representa el costo de transporte, 'logi' representa
+				el costo logistico, y 'priv' representa el costo de privacion.
 	allData : 'True' si queremos que retorne costo social,transporte,privacion,...
 				'False' si solo queremos que retorne el indicador
 
@@ -232,6 +233,16 @@ def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),
 		* obj.delay, G.t0, G.rt entran en horas
 		* G.cap entran en autos/hora
 	"""
+	def costoTot( costos:tuple[float] ) -> float:
+		"""
+		Calcula el costo total de un escenario dados los costos generados por 'costoTotalEscenario'
+		"""
+		res:float=0;
+		if ( "transp" in toIndex ): res += costos[0];
+		if ( "logi" in toIndex ): res += costos[1];
+		if ( "priv" in toIndex ): res += costos[2];
+		return res;
+
 	dim = len(G.t0)
 	demCopy = [[0 for _ in range(dim)] for _ in range(dim)]
 	for O in range(dim):
@@ -243,19 +254,19 @@ def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),
 	G.rt = [[0 for _ in range(dim)] for _ in range(dim)]
 	
 	# Calculo el costo Total del sistema base
-	ret_val= costoTotalScenario( (), obj, G, maxIter=maxIter,epsilon=epsilon, algorithm=algorithm,allData=allData );
-	costoTotSistemaBase = ret_val[0] if allData else ret_val
+	ret_val= costoTotalScenario( (), obj, G, maxIter=maxIter,epsilon=epsilon, algorithm=algorithm );
+	costoTotSistemaBase = costoTot( ret_val )
 
 	G.rt = tmp_rt # regreso estos datos a su lugar
 	
-	dat = [((),(-1,ret_val[0],ret_val[1],ret_val[2],ret_val[3]))] if allData else [];
+	dat = [((),(-1,ret_val[0],ret_val[1],ret_val[2]))] if allData else [];
 	for scen in scenarios:
 		# Calculo el costo total del escenario
-		ret_val = costoTotalScenario( scen, obj, G, maxIter=maxIter,epsilon=epsilon,algorithm=algorithm,allData=allData );
-		costoTotSistemaEscenario = ret_val[0] if allData else ret_val
+		ret_val = costoTotalScenario( scen, obj, G, maxIter=maxIter,epsilon=epsilon,algorithm=algorithm );
+		costoTotSistemaEscenario = costoTot( ret_val )
 		
 		index = (costoTotSistemaEscenario-costoTotSistemaBase)/costoTotSistemaBase
-		carga = (index,ret_val[0],ret_val[1],ret_val[2],ret_val[3]) if allData else index
+		carga = (index,costoTotSistemaEscenario, ret_val[0],ret_val[1],ret_val[2]) if allData else index
 
 		dat.append((scen,carga))
 	obj.dem = demCopy;

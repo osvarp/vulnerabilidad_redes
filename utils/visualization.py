@@ -140,7 +140,7 @@ def readDisperseOD( dim:int ) -> list[list[float]] :
 
 ### stdout
 
-def stdoutDatOutput( dat:list[tuple] ) -> None:
+def stdoutDatOutput2( dat:list[tuple] ) -> None:
 	"""
 	Imprime a stdout los indices/valores con sus respectivos escenearios
 	dat:[
@@ -167,6 +167,77 @@ def stdoutDatOutput( dat:list[tuple] ) -> None:
 		print()
 		
 	print();
+
+def stdoutDatOutput( dat:list[tuple] ) -> None:
+	"""
+	Imprime a stdout los resultados del modelo (indices, costos, escenarios). Funciona como
+		una interfaz a 'printTable'
+	"""
+	assert(len(dat)>0)
+	if ( type(dat[0][1]) == tuple ):
+		ref_dat = [ (convertPathString(act[0]),act[1][0],act[1][1],act[1][2],act[1][3]) for act in dat ]
+		myfun = lambda act: "%.8f"%(act) if type(act)!=str else act;
+		printTable( [("Scenario",15),("Index",20),("Transport Cost",20),("Logistic Cost",20),("Privation Cost",20)],
+					ref_dat, title="Resultados modelo", fun = myfun);
+	else:
+		myfun = lambda act: "%.8f"%(act) if type(act)==float else convertPathString(act)
+		printTable([("Scenario",15),("Index",20)], dat, title="Resultados modelo",fun=myfun)
+
+def printTable( metaData:list[tuple], data:list[tuple], numerated:bool=False, title:str="", fun=lambda c:c.__str__() ) -> None:
+	"""
+	Imprime una tabla ascii que muestra ciertos datos.
+
+	Parameters
+	----------
+	metaData : Informacion sobre los encabezados de la tabla. Vienen en el formato (cad,len) donde 
+				cad es el titulo del encabezado y len es la cantidad de caracteres que tiene la columna.
+	data : los datos organizados en [f1,f2,...,fk] donde fi son los datos referentes a una fila de la
+				tabla.
+	numerated : toma valor 'True' si se quiere tener una columna que enumere las filas
+	title : El titulo de la tabla
+	fun : La funcion con la que se va a convertir a cadena los datos en 'data'
+	"""
+	assert(len(data) >0 )
+	assert( len(metaData) == len(data[0]) ) # esta condicion se debe cumplir para todo i valido
+	myPad = lambda cad,width: ' '*((width-len(cad))//2)+cad+' '*((width-len(cad)+1)//2)
+	# construyo la linea separadora
+	line = ['+']
+	if ( numerated ):
+		line.append( '-'*5 );
+		if ( title != '' ):
+			print(line[-1],end='-');
+		line.append('+');
+	for name,length in metaData:
+		line.append( '-'*length );
+		if ( title!='' ):
+			print(line[-1],end='-')
+		line.append('+');
+	line = "".join(line);
+	# imprimo el titulo
+	if ( title ):
+		print('-')
+		print("|%s|" % ( myPad(title,len(line)-2) ));
+	print( line );
+
+	# imprimo los encabezados
+	print('|',end='');
+	if ( numerated ):
+		print( "%s" %(myPad('#',5)),end='|' )
+	for name,length in metaData:
+		print( "%s" %(myPad(name,length)) ,end= '|' );
+	print()
+	print(line);
+	
+	# imprimo los datos
+	for row in range(len(data)):
+		print('|',end='');
+		if ( numerated ):
+			print( "%s"%(myPad(str(row+1),5)),end='|' );
+		for ind in range(len(data[row])):
+			pnt = fun(data[row][ind]);
+			print("%s"%(myPad(pnt,metaData[ind][1])),end='|');
+		print()
+		print(line);
 
 #########################################################################################################
 ########################################## on excel files ###############################################
@@ -212,7 +283,7 @@ def excelDatOutput( dat:list[tuple], ind:int=0 ) -> None:
 		worksheet.write( it, 0, str_pth )
 		if ( type(value) == tuple ):
 			for i in range(len(value)):
-				worksheet.write(it,i+1,value[i])
+				worksheet.write(it,i+1,value[i] if value[i] != float("inf") else "INF")
 			cnt=6
 		else:
 			worksheet.write( it, 1, value );
@@ -250,7 +321,7 @@ def writeTable( fileName:str, dat:list[list[str]], strt:tuple[int,int],sheetName
 	worksheet[openpyxl.utils.get_column_letter(strt[0])+str(strt[1])] = tableName;
 	for i in range(len(dat)):
 		for j in range(len(dat[i])):
-			worksheet[openpyxl.utils.get_column_letter( strt[0]+j )+str(strt[1]+i+1)] = dat[i][j];
+			worksheet[openpyxl.utils.get_column_letter( strt[0]+j )+str(strt[1]+i+1)] = dat[i][j] if dat[i][j] != float("inf") else "INF";
 		#print()
 	workbook.save( fileName );
 
@@ -283,8 +354,8 @@ def displayFromDat( dat:list[tuple], matrizOD:list[list[float]], dim:int, ind:in
 		elif ( outDemand[act] > 0 ): # es origen
 			myCol = "green"; myVal = outDemand[act];
 		else: # no es ninguna de las anteriores
-			myCol = "blue"; myVal = 0;
-		net.add_node(act,shape="circle", label="" if myVal == 0 else str(myVal) , title=str(act+1), color=myCol);
+			myCol = "grey"; myVal = 0;
+		net.add_node(act,shape="circle", label=str(act+1) , title=str(myVal), color=myCol);
 	# encuentro los limites
 	maxi = 0
 	for edge, val in dat:
@@ -298,7 +369,7 @@ def displayFromDat( dat:list[tuple], matrizOD:list[list[float]], dim:int, ind:in
 
 		u,v = edge[0]
 		wg = val/maxi*10 if (maxi>0) else 0;
-		net.add_edge( u, v, label="%.2f"%(val) if val > 0 else "", title=val, width=wg )#,value=val );
+		net.add_edge( u, v, color="red" if val > 0 else "black", label="%.2f"%(val) if val > 0 else "", title=val, width=wg )#,value=val );
 	#net.show_buttons(filter_=['physics'])
 	file_name = filePrefix+str(ind)+".html";
 	if ( openPyvis ):

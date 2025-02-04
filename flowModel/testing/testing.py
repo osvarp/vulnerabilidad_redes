@@ -22,9 +22,11 @@ from vulnerability_allCombination import *
 from frank_wolfe import *
 from numericalMethodsAndFunctions import *
 from vulnerability_randomCombination import *
+from networkCost_model import *
 from network import Graph, Objective
 from pathAlgorithm import *
 from conjFrankWolfe import *
+from visualization import printTable
 
 # testing utilities
 meinInf=1;meinTope =10;
@@ -83,61 +85,7 @@ def randomGraph( dim:int, density:float, lower:float=meinInf, upper:float=meinTo
 	G.cap = randomCopy( G.t0, lower=lower, upper=upper )
 	return G;
 
-def printTable( metaData:list[tuple], data:list[tuple], numerated:bool=False, title:str="", fun=lambda c:c.__str__() ) -> None:
-	"""
-	Imprime una tabla ascii que muestra ciertos datos.
 
-	Parameters
-	----------
-	metaData : Informacion sobre los encabezados de la tabla. Vienen en el formato (cad,len) donde 
-				cad es el titulo del encabezado y len es la cantidad de caracteres que tiene la columna.
-	data : los datos organizados en [f1,f2,...,fk] donde fi son los datos referentes a una fila de la
-				tabla.
-	numerated : toma valor 'True' si se quiere tener una columna que enumere las filas
-	title : El titulo de la tabla
-	fun : La funcion con la que se va a convertir a cadena los datos en 'data'
-	"""
-	assert(len(data) >0 )
-	assert( len(metaData) == len(data[0]) ) # esta condicion se debe cumplir para todo i valido
-	myPad = lambda cad,width: ' '*((width-len(cad))//2)+cad+' '*((width-len(cad)+1)//2)
-	# construyo la linea separadora
-	line = ['+']
-	if ( numerated ):
-		line.append( '-'*5 );
-		if ( title != '' ):
-			print(line[-1],end='-');
-		line.append('+');
-	for name,length in metaData:
-		line.append( '-'*length );
-		if ( title!='' ):
-			print(line[-1],end='-')
-		line.append('+');
-	line = "".join(line);
-	# imprimo el titulo
-	if ( title ):
-		print('-')
-		print("|%s|" % ( myPad(title,len(line)-2) ));
-	print( line );
-
-	# imprimo los encabezados
-	print('|',end='');
-	if ( numerated ):
-		print( "%s" %(myPad('#',5)),end='|' )
-	for name,length in metaData:
-		print( "%s" %(myPad(name,length)) ,end= '|' );
-	print()
-	print(line);
-	
-	# imprimo los datos
-	for row in range(len(data)):
-		print('|',end='');
-		if ( numerated ):
-			print( "%s"%(myPad(str(row+1),5)),end='|' );
-		for ind in range(len(data[row])):
-			pnt = fun(data[row][ind]);
-			print("%s"%(myPad(pnt,metaData[ind][1])),end='|');
-		print()
-		print(line);
 
 #######################################################################################################
 ##################### probamos la funcion que retorna verifica frank-wolfe ############################
@@ -167,7 +115,8 @@ def checkMaxMinCost( flowMat:list[list[float]], G:Graph, listOD:list[tuple] ) ->
 	for O, D, _ in listOD:
 		# calculo todos los caminos posibles
 		costPth= pathSumBetween( adjG, costMat, O, D )
-		foundCost = getPathCost( flowMat, costMat, O, D );
+		#foundCost = getPathCost( flowMat, costMat, O, D );
+		foundCost = -1; # este metodo ya no aplica
 
 		# encuentro el camino de menor y mayor costo
 		if ( len(costPth)>0 ):
