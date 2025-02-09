@@ -288,7 +288,7 @@ def excelDatOutput( dat:list[tuple], ind:int=0 ) -> None:
 		else:
 			worksheet.write( it, 1, value );
 			cnt =2
-	names = ["scenario","index","social cost", "transport cost", "logistic cost", "privation cost"]
+	names = ["scenario","index","transport cost", "logistic cost", "privation cost"]
 	for i in range(cnt):
 		worksheet.write(len(dat),i,names[i])
 

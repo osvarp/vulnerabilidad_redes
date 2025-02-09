@@ -178,7 +178,7 @@ def main( maxIter:int=float("inf"),epsilon:float=1e-6,prnt:int=1,allData:bool=Fa
 
 	if ( model == 0):
 		fname = myGetLine()[0]
-		scenario, G.rt = read_scenario( fname,dim )		
+		scenario, G.rt = read_scenario( fname,dim )
 
 	g_disp:bool=False
 	if ( model == 0 ):
@@ -223,7 +223,7 @@ if __name__ == "__main__":
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
-	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
+	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
 	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);

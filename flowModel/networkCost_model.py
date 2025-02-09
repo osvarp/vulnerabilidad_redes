@@ -17,10 +17,10 @@ import math
 ############################################################
 
 toneladaPorCamion = 28; # tonelada cargada por camion
-#costoPorToneladaPorKm = 0.5 # costo en dolares de mover una tonelada un kilometro
+costoPorToneladaPorKm = 0.5 # costo en dolares de mover una tonelada un kilometro
 personaPorCamion = 28000/45; # cantidad de personas beneficiadas por cada camion
 
-costoPorTonHr = 0.180 # costo en dolares de transportar 1 tonelada por 1 hora _ tomado de
+#costoPorTonHr = 0.180 # costo en dolares de transportar 1 tonelada por 1 hora _ tomado de
 equivalenciaCamionAuto = 2.5 # 2.5 autos = 1 camion
 dolar_pesos = 4366.47 # dolar_pesos pesos = 1 dolar _ valor tomado el dia 10/12/2024
 VSTV = 9000/dolar_pesos # Valor Subjetivo del Tiempo de Viaje en dolares/hora _ el valor es 150 pesos/minuto
@@ -97,27 +97,22 @@ def costoTransporteTotal( timeCost:list[list[float]], flowMatrix:list[list[float
 	res:float = (TT2-TT1)*VSTV;
 	return res;
 
-
-def costoLogisticoTotal( listOD:list[tuple], travelTime:list[float] ) -> float:
+def costoLogisticoTotal( flowMatrix:list[list[float]], preflowMatrix:list[list[float]], distanceCost:list[list[float]] ) -> float:
 	"""
 	Calcula el CostoLogisticoTotal segun lo descrito en el reporte (separado por arista/via)
 
 	Parameters
 	----------
-	listOD : [(O_1,D_1,Demand_1),...,(O_k,D_k,Demand_k)]
-	travelTime: travelTime[i] contiene el tiempo de ir de listOD[i][0] a listOD[i][1]
-
-	Notes
-	-----
-		* travelTime entra en horas. (siendo muy estrictos, travelTime esta en horas/auto para un
-			camino, pero como asumimos equilibrio, esto se puede ver como horas del par OD)
-		* Demand_i esta en camiones
+	flowMatrix : Matriz del flujo de la asignacion y el flujo particular
+	preflowMatrix : Matriz del flujo particular (preflujo)
+	distanceCost : tiene la distancia de cada arco
 	"""
-	dim:int = len(listOD);
-	res:float = 0; tmp=0;
-	for i in range(dim):
-		_, _, Demand = listOD[i];
-		res += costoPorTonHr * travelTime[i] * Demand * toneladaPorCamion
+	dim:int = len(flowMatrix);
+
+	res:float = 0;
+	for u in range(dim):
+		for v in range(dim):
+			res += (flowMatrix[u][v]-preflowMatrix[u][v])*distanceCost[u][v]*toneladaPorCamion*costoPorToneladaPorKm;
 	return res;
 
 def costoPrivacionTotal( listOD:list[tuple], travelTime:list[float], delay:list[list[float]] ) -> float:
@@ -184,17 +179,29 @@ def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:in
 	preflow = UE_solver(G, sparseMat(obj.predem),maxIter=maxIter,epsilon=epsilon )
 	flowMatrix = UE_solver( G, sparseMat(joinedDemand), maxIter=maxIter,epsilon=epsilon )
 
+	"""
+	# para hacer display de flujos
+	from visualization import displayFromDat
+	dat = []
+	for i in range(dim):
+		for j in range(dim):
+			if ( G.t0[i][j] > 0 ):
+				dat.append(([(i,j)],flowMatrix[i][j]))
+	myStr = "_base" if len(scenario)==0 else "_"+str(scenario[0][0]+1)+"_"+str(scenario[0][1]+1)+'_'
+	displayFromDat(dat ,obj.dem,dim, filePrefix="outFiles\\flow"+myStr)
+	"""
+
 	# la matriz de tiempos (BPR evaluada)
 	preTimeCost = getCostMatrix( G, preflow )
 	timeCost = getCostMatrix( G, flowMatrix );
 
 	# los tiempos de viaje por par OD
-	listOD = sparseMat( obj.dem )
-	travelTime = findTravelTime( timeCost, listOD )
+	listOD = sparseMat( obj.dem );
+	travelTime = findTravelTime( timeCost, listOD );
 
 	# calcula el costo total del escenario
-	costoTransporte = costoTransporteTotal(timeCost, flowMatrix, preTimeCost, preflow )
-	costoLogistico = costoLogisticoTotal( listOD, travelTime )
+	costoTransporte = costoTransporteTotal(timeCost, flowMatrix, preTimeCost, preflow );
+	costoLogistico = costoLogisticoTotal( flowMatrix, preflow, G.dist );
 	costoPrivacion = costoPrivacionTotal( listOD, travelTime, obj.delay );
 
 	# Restaura mImpedanciaT0 para que no afecte esta matriz por fuera de la funcion
