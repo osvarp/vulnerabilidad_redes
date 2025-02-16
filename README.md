@@ -20,3 +20,4 @@ _| |_
 * En randomGraphModels\voronoyNetwork.py hay otra implementacion de Dijkstra y hay un disjoint set union-find(DSU)
 * Simplificar la interfaz hacia la implementacion de mi voronoi-based-network en randomGraphModels\
 * Agregar documentacion para flowModel\conjFrankWolfe.py, flowModel\testing\convergenceTntpComparisonTest.py, flowModel\testing\inputOutput.py
+* Lo de la carpeta caseGeneration/ todavia no esta bien documentado

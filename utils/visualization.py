@@ -277,6 +277,7 @@ def excelDatOutput( dat:list[tuple], ind:int=0 ) -> None:
 	worksheet = workbook.add_worksheet()
 
 	cnt=1
+	names = ["scenario","index","transport cost", "logistic cost", "privation cost"]
 	for it in range(len(dat)):
 		raw_pth,value=dat[it]
 		str_pth = convertPathString( raw_pth );
@@ -284,11 +285,11 @@ def excelDatOutput( dat:list[tuple], ind:int=0 ) -> None:
 		if ( type(value) == tuple ):
 			for i in range(len(value)):
 				worksheet.write(it,i+1,value[i] if value[i] != float("inf") else "INF")
-			cnt=6
+			cnt=len(names)
 		else:
 			worksheet.write( it, 1, value );
 			cnt =2
-	names = ["scenario","index","transport cost", "logistic cost", "privation cost"]
+	
 	for i in range(cnt):
 		worksheet.write(len(dat),i,names[i])
 

@@ -113,7 +113,9 @@ def read_distStrat( fname:str, dim:int ) -> Objective:
 	elif ( ".txt" in fname ):
 		n = int(myGetLine()[0])
 		for _ in range(n):
-			u,v,demand,delay=map(int,myGetLine())
+			ln = myGetLine()
+			u,v=map(int,ln[:2])
+			demand,delay=map(float,ln[2:])
 			u-=1; v-=1; # cambiar la indexacion
 			obj.dem[u][v] = demand;
 			obj.delay[u][v]=delay;
@@ -223,7 +225,7 @@ if __name__ == "__main__":
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
-	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
+	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
 	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);

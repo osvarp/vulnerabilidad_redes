@@ -273,7 +273,7 @@ def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),
 		costoTotSistemaEscenario = costoTot( ret_val )
 		
 		index = (costoTotSistemaEscenario-costoTotSistemaBase)/costoTotSistemaBase
-		carga = (index,costoTotSistemaEscenario, ret_val[0],ret_val[1],ret_val[2]) if allData else index
+		carga = (index, ret_val[0],ret_val[1],ret_val[2]) if allData else index
 
 		dat.append((scen,carga))
 	obj.dem = demCopy;
