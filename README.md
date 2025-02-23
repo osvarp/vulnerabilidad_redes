@@ -21,3 +21,4 @@ _| |_
 * Simplificar la interfaz hacia la implementacion de mi voronoi-based-network en randomGraphModels\
 * Agregar documentacion para flowModel\conjFrankWolfe.py, flowModel\testing\convergenceTntpComparisonTest.py, flowModel\testing\inputOutput.py
 * Lo de la carpeta caseGeneration/ todavia no esta bien documentado
+* Lo que me invente con utils\visualization.node_position puede generar situaciones extrañas si el mismo script se usa para testear varios grafos (con topologias distintas).

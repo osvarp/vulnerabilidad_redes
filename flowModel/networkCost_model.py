@@ -170,14 +170,15 @@ def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:in
 		scenarioEdges[ind] = (G.t0[u][v],G.dist[u][v],G.cap[u][v],G.rt[u][v] );
 		G.t0[u][v], G.dist[u][v], G.cap[u][v], G.rt[u][v] =0,0,0,0;
 
-	if ( algorithm == "FW" ): UE_solver = frank_wolfe
-	elif( algorithm == "CFW" ): UE_solver=conjugate_frankWolfe
+	if ( algorithm == "FW" ): UE_solver = lambda G,od: frank_wolfe(G,od,maxIter=maxIter,epsilon=epsilon)
+	elif( algorithm == "CFW" ): UE_solver= lambda G, od: conjugate_frankWolfe(G,od, maxIter=maxIter,epsilon=epsilon)
+	elif (algorithm == "Min_Route"): UE_solver = lambda G, od: frank_wolfe( G, od, maxIter=-1, epsilon=epsilon )
 	else: print("No se que algoritmo es: %s" %(algorithm))
 
 	# Nota: joinedDemand tiene ya transformado a autos la demanda de obj.dem
 	joinedDemand = [[obj.dem[u][v]*equivalenciaCamionAuto +obj.predem[u][v] for v in range(dim)] for u in range(dim)]
-	preflow = UE_solver(G, sparseMat(obj.predem),maxIter=maxIter,epsilon=epsilon )
-	flowMatrix = UE_solver( G, sparseMat(joinedDemand), maxIter=maxIter,epsilon=epsilon )
+	preflow = UE_solver(G, sparseMat(obj.predem) )
+	flowMatrix = UE_solver( G, sparseMat(joinedDemand) )
 
 	"""
 	# para hacer display de flujos
@@ -190,6 +191,7 @@ def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:in
 	myStr = "_base" if len(scenario)==0 else "_"+str(scenario[0][0]+1)+"_"+str(scenario[0][1]+1)+'_'
 	displayFromDat(dat ,obj.dem,dim, filePrefix="outFiles\\flow"+myStr)
 	"""
+	
 
 	# la matriz de tiempos (BPR evaluada)
 	preTimeCost = getCostMatrix( G, preflow )

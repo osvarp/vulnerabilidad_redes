@@ -64,6 +64,7 @@ def operationalAllCombination( G:Graph, obj:Objective, scenario:list[tuple], can
 	allComb = combinations( scenario, cantArcos );
 	toIndex={"priv","logi"}
 	toIndex={"logi"} # para pruebas de logi vs social
-	dat = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData, toIndex=toIndex );
+	algorithm = "Min_Route"
+	dat = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData, toIndex=toIndex, algorithm=algorithm );
 	return dat;
 

@@ -39,9 +39,9 @@ def o_test(G,obj):
 def case_maker():
 	global myFile
 	G=readFile(myFile)
-	n=7
+	n=6
 	dist_prob = UniformDistribution(5000,10000)
-	beta=0.75
+	beta=0.9
 	obj = Objective(len(G.t0))
 	obj.dem = strategy_maker( G.dist, n, dist_prob, beta );
 	return G, obj

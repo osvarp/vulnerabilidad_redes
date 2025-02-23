@@ -86,6 +86,41 @@ def readFile( name:str ) -> Graph:
 	G.cap = mCapacity
 	return G
 
+def read_nodeTntp(fileName:str, dim:int, tope:float=1000) -> list[tuple[float]]:
+	"""
+	para leer de https://github.com/bstabler/TransportationNetworks
+	Esto lee archivos _node.tntp que contienen la poscicion de los nodos en el plano
+
+	Parameters
+	----------
+	fileName : el nombre del archivo _node.tntp
+	dim : las dimensiones de la red
+	tope : un numero que representa las dimensiones del cuadrado a  llenar
+	
+	Notes
+	-----
+		* El parsing no es nada robusto
+		* La funcion escala los puntos para que llenen un recuadro de topeXtope
+	"""
+	f = open(fileName,'r')
+	act = f.readline().split()
+	res = [None for _ in range(dim)]
+	for _ in range(dim):
+		act = f.readline().split()
+		node, x, y = int(act[0]), float(act[1]), float(act[2])
+		res[node-1] = (x,y)
+	mx,my,mnx,mny=float("-inf"),float("-inf"),float("inf"),float("inf")
+	for x, y in res:
+		mx = max( mx, x )
+		mnx = min(mnx,x)
+		my= max(my,y)
+		mny=min(mny,y)
+	mdif = max(abs(mx-mnx),abs(my-mny))
+	ratio = tope/mdif
+	res = list(map(lambda tp: (tp[0]*ratio,tp[1]*ratio),res))
+	return res;
+
+
 ### stdin
 
 def myGetLine():
@@ -330,16 +365,21 @@ def writeTable( fileName:str, dat:list[list[str]], strt:tuple[int,int],sheetName
 #########################################################################################################
 ############################################ on pyvis ###################################################
 #########################################################################################################
-
+node_position:list[tuple[float]]=[]
+def update_nodePosition( nd:list[tuple[float]] ) -> None:
+	global node_position
+	node_position=nd;
 def displayFromDat( dat:list[tuple], matrizOD:list[list[float]], dim:int, ind:int=0, filePrefix:str="outFiles\\tmpFile", openPyvis:bool=True ):
 	"""
 	Muestra en pyvis el grafo. Asume que cada escenario en 'dat' es unicamente de una arista.
 
 	documentacion pyvis:
 	https://readthedocs.org/projects/pyvis/downloads/pdf/latest/
-	"""
-	net = Network(height='600px', width='100%', directed=True)
 
+	Nota: 'node_position' puede estar fallando si le metemos algo malo
+	"""
+	global node_position
+	net = Network(height='600px', width='100%', directed=True)
 	inDemand = [0 for _ in range(dim)]
 	outDemand = [ 0 for _ in range(dim)];
 	for i in range(dim):
@@ -356,7 +396,10 @@ def displayFromDat( dat:list[tuple], matrizOD:list[list[float]], dim:int, ind:in
 			myCol = "green"; myVal = outDemand[act];
 		else: # no es ninguna de las anteriores
 			myCol = "grey"; myVal = 0;
-		net.add_node(act,shape="circle", label=str(act+1) , title=str(myVal), color=myCol);
+		if ( len(node_position) == dim ):
+			net.add_node(act,shape="circle", label=str(act+1) , title=str(myVal), color=myCol,x=node_position[act][0],y=node_position[act][1],physics=False );
+		else:
+			net.add_node(act,shape="circle", label=str(act+1) , title=str(myVal), color=myCol );
 	# encuentro los limites
 	maxi = 0
 	for edge, val in dat:
@@ -373,6 +416,7 @@ def displayFromDat( dat:list[tuple], matrizOD:list[list[float]], dim:int, ind:in
 		net.add_edge( u, v, color="red" if val > 0 else "black", label="%.2f"%(val) if val > 0 else "", title=val, width=wg )#,value=val );
 	#net.show_buttons(filter_=['physics'])
 	file_name = filePrefix+str(ind)+".html";
+	net.toggle_physics( len(node_position)!=dim )
 	if ( openPyvis ):
 		net.show(file_name,notebook=False);
 	else:

@@ -227,6 +227,10 @@ if __name__ == "__main__":
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
 	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
 	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
+
+	update_nodePosition( read_nodeTntp( "testFiles\\SiouxFalls_node.tntp", 24) )
+
+
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 
