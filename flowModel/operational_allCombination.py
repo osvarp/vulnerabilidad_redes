@@ -35,7 +35,7 @@ def invertScenario( fullScenario:list[tuple], complement:list[tuple] ) -> list[t
 			ind1 += 1;
 	return scen;
 
-def operationalAllCombination( G:Graph, obj:Objective, scenario:list[tuple], cantArcos:int, maxIter:int=float('inf'),epsilon:float=1e-6,allData:bool=False ):
+def operationalAllCombination( G:Graph, obj:Objective, scenario:list[tuple], cantArcos:int, maxIter:int=float('inf'),epsilon:float=1e-6,allData:bool=False,algorithm="CFW" ):
 	"""
 	Parameters
 	----------
@@ -63,8 +63,7 @@ def operationalAllCombination( G:Graph, obj:Objective, scenario:list[tuple], can
 	# Calculo las combinatoria de las aristas de cada escenario
 	allComb = combinations( scenario, cantArcos );
 	toIndex={"priv","logi"}
-	toIndex={"logi"} # para pruebas de logi vs social
-	algorithm = "Min_Route"
+	#toIndex={"logi"} # para pruebas de logi vs social
 	dat = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData, toIndex=toIndex, algorithm=algorithm );
 	return dat;
 

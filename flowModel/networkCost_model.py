@@ -172,7 +172,6 @@ def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:in
 
 	if ( algorithm == "FW" ): UE_solver = lambda G,od: frank_wolfe(G,od,maxIter=maxIter,epsilon=epsilon)
 	elif( algorithm == "CFW" ): UE_solver= lambda G, od: conjugate_frankWolfe(G,od, maxIter=maxIter,epsilon=epsilon)
-	elif (algorithm == "Min_Route"): UE_solver = lambda G, od: frank_wolfe( G, od, maxIter=-1, epsilon=epsilon )
 	else: print("No se que algoritmo es: %s" %(algorithm))
 
 	# Nota: joinedDemand tiene ya transformado a autos la demanda de obj.dem

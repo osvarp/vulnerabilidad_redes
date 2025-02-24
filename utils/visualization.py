@@ -406,13 +406,15 @@ def displayFromDat( dat:list[tuple], matrizOD:list[list[float]], dim:int, ind:in
 		if ( type(val) == tuple ): val = val[0];
 
 		maxi = max( maxi, val )
+	dat.sort(key=lambda pt: pt[1] )
+	used = set()
 	# añado las aristas
 	for edge, val in dat:
-		if ( edge == () ): continue; # caso allData, escenario vacio
+		if ( edge == () or (val<=0 and (edge[0][1],edge[0][0]) in used) ): continue; # caso allData, escenario vacio
 		if ( type(val) == tuple ): val = val[0]; # caso allData
-
 		u,v = edge[0]
 		wg = val/maxi*10 if (maxi>0) else 0;
+		used.add(edge[0])
 		net.add_edge( u, v, color="red" if val > 0 else "black", label="%.2f"%(val) if val > 0 else "", title=val, width=wg )#,value=val );
 	#net.show_buttons(filter_=['physics'])
 	file_name = filePrefix+str(ind)+".html";
