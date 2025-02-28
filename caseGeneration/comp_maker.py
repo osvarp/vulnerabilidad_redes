@@ -78,7 +78,7 @@ def strategy_maker( G:list[list[float]], n:int, prob_dist:Distribution, beta:flo
 		# a/c = d/e
 		O[i] *= (so+sd)/so;
 		D[i] *= (so+sd)/sd;
-	assert( abs(sum(O)-sum(D)) <= 1e-8 )
+	assert( abs(sum(O)-sum(D)) <= 1e-6 )
 	distr_od = gravity_center( C, O, D, lambda c:math.exp(-beta*c), epsilon=epsilon );
 	return distr_od
 

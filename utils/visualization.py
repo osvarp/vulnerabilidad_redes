@@ -365,6 +365,15 @@ def writeTable( fileName:str, dat:list[list[str]], strt:tuple[int,int],sheetName
 #########################################################################################################
 ############################################ on pyvis ###################################################
 #########################################################################################################
+def displayFromMat( dataMat:list[list[float]], matrizOD:list[list[float]], G=None, filePrefix="-_-" ):
+	dim = len(dataMat)
+	dat = []
+	for i in range(len(dataMat)):
+		for j in range(len(dataMat)):
+			if ( dataMat[i][j]!=0 or ( G!=None and G[i][j] != 0 ) ):
+				dat.append(([(i,j)],dataMat[i][j]))
+	displayFromDat( dat, matrizOD, dim, filePrefix=filePrefix)
+
 node_position:list[tuple[float]]=[]
 def update_nodePosition( nd:list[tuple[float]] ) -> None:
 	global node_position

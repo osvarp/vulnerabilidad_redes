@@ -113,7 +113,9 @@ def read_distStrat( fname:str, dim:int ) -> Objective:
 	elif ( ".txt" in fname ):
 		n = int(myGetLine()[0])
 		for _ in range(n):
-			u,v,demand,delay=map(int,myGetLine())
+			ln = myGetLine()
+			u,v = map(int,ln[:2])
+			demand,delay=map(float,ln[2:])
 			u-=1; v-=1; # cambiar la indexacion
 			obj.dem[u][v] = demand;
 			obj.delay[u][v]=delay;
@@ -176,7 +178,7 @@ def main( maxIter:int=float("inf"),epsilon:float=1e-6,prnt:int=1,allData:bool=Fa
 	scenario, G.rt = read_scenario( fname,dim )
 
 	scenario = set(scenario)
-	raw_dat = vulnerabilityAllCombination( mImpedancia,mImpedanciaAerea,matrizOD, cantArcos );
+	raw_dat = vulnerabilityAllCombination( mImpedancia,mImpedanciaAerea,matrizOD, cantArcos, allEdges=scenario );
 	dat = []
 	for cmb,ind in raw_dat:
 		if ( cmb[0] in scenario ):
