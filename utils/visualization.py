@@ -346,19 +346,27 @@ def create_clean_xlsx( fileName:str, sheetName:str ) :
 	workbook.save( fileName ); # guarda el workbook
 
 
-def writeTable( fileName:str, dat:list[list[str]], strt:tuple[int,int],sheetName:str="_",tableName:str="" ) -> None:
+def writeTable( fileName:str, dat:list[list[str]], strt:tuple[int,int],sheetName:str="_",tableName:str="",indexation:bool=False ) -> None:
 	"""
 	Escribe la tabla 'tableName' con los datos en 'dat', en la sheet 'sheetName' y el archivo 'fileName'.
 		Todo esto lo comienza desde (strt[0],strt[1]) siendo la esquina superior derecha de la tabla
 	"""
-	strt=(strt[0]+1,strt[1]+1); # esta indexado en 1
 	workbook = openpyxl.load_workbook( fileName );
 	worksheet = workbook[sheetName]
 	worksheet[openpyxl.utils.get_column_letter(strt[0])+str(strt[1])] = tableName;
+	if ( indexation ):
+		for i in range(len(dat)+1):
+			worksheet[openpyxl.utils.get_column_letter( strt[0] )+str(strt[1]+i+1)] = "[%d]"%(i)
+		for j in range(len(dat[0])+1):
+			worksheet[openpyxl.utils.get_column_letter( strt[0]+j )+str(strt[1]+1)] = "[%d]"%(j)
+		strt=(strt[0]+1,strt[1]+1);
+	
 	for i in range(len(dat)):
 		for j in range(len(dat[i])):
 			worksheet[openpyxl.utils.get_column_letter( strt[0]+j )+str(strt[1]+i+1)] = dat[i][j] if dat[i][j] != float("inf") else "INF";
-		#print()
+	
+		
+
 	workbook.save( fileName );
 
 

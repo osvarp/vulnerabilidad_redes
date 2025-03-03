@@ -21,7 +21,7 @@ costoPorToneladaPorKm = 0.5 # costo en dolares de mover una tonelada un kilometr
 personaPorCamion = 28000/45; # cantidad de personas beneficiadas por cada camion
 
 #costoPorTonHr = 0.180 # costo en dolares de transportar 1 tonelada por 1 hora _ tomado de
-equivalenciaCamionAuto = 2.5 # 2.5 autos = 1 camion
+equivalenciaCamionAuto = 2.5 # 2.5 autos = 1 camion _ autos/camion
 dolar_pesos = 4366.47 # dolar_pesos pesos = 1 dolar _ valor tomado el dia 10/12/2024
 VSTV = 9000/dolar_pesos # Valor Subjetivo del Tiempo de Viaje en dolares/hora _ el valor es 150 pesos/minuto
 # 150 peso/min * 60 min/hora * 1/dolar_pesos dolares/peso
@@ -112,7 +112,8 @@ def costoLogisticoTotal( flowMatrix:list[list[float]], preflowMatrix:list[list[f
 	res:float = 0;
 	for u in range(dim):
 		for v in range(dim):
-			res += (flowMatrix[u][v]-preflowMatrix[u][v])*distanceCost[u][v]*toneladaPorCamion*costoPorToneladaPorKm;
+			#                     auto                    / (auto/camion)        *     km           *  (ton/camion)   *  ($/(ton*km))
+			res += (flowMatrix[u][v]-preflowMatrix[u][v])/equivalenciaCamionAuto *distanceCost[u][v]*toneladaPorCamion*costoPorToneladaPorKm;
 	return res;
 
 def costoPrivacionTotal( listOD:list[tuple], travelTime:list[float], delay:list[list[float]] ) -> float:
@@ -172,28 +173,33 @@ def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:in
 
 	if ( algorithm == "FW" ): UE_solver = lambda G,od: frank_wolfe(G,od,maxIter=maxIter,epsilon=epsilon)
 	elif( algorithm == "CFW" ): UE_solver= lambda G, od: conjugate_frankWolfe(G,od, maxIter=maxIter,epsilon=epsilon)
+	elif ( algorithm == "min-dist"): UE_solver=lambda G,od: frank_wolfe(G,od,maxIter=-1)
 	else: print("No se que algoritmo es: %s" %(algorithm))
 
 	# Nota: joinedDemand tiene ya transformado a autos la demanda de obj.dem
 	joinedDemand = [[obj.dem[u][v]*equivalenciaCamionAuto +obj.predem[u][v] for v in range(dim)] for u in range(dim)]
 	preflow = UE_solver(G, sparseMat(obj.predem) )
 	flowMatrix = UE_solver( G, sparseMat(joinedDemand) )
+	# preflow y flowMatrix tiene la demanda en autos
 
 	"""
 	# para hacer display de flujos
-	from visualization import displayFromDat
+	from visualization import displayFromDat,create_clean_xlsx,writeTable
 	dat = []
 	for i in range(dim):
 		for j in range(dim):
 			if ( G.t0[i][j] > 0 ):
-				dat.append(([(i,j)],flowMatrix[i][j]))
-	myStr = "_base" if len(scenario)==0 else "_"+str(scenario[0][0]+1)+"_"+str(scenario[0][1]+1)+'_'
-	displayFromDat(dat ,obj.dem,dim, filePrefix="outFiles\\flow"+myStr)
+				dat.append(([(i,j)],flowMatrix[i][j]/equivalenciaCamionAuto))
+	name = "flow_base" if len(scenario)==0 else "flow_"+str(scenario[0][0]+1)+"_"+str(scenario[0][1]+1)+'_'
+	create_clean_xlsx( "outFiles\\flow_mats.xlsx", name )
+	writeTable( "outFiles\\flow_mats.xlsx", [[flowMatrix[i][j]/equivalenciaCamionAuto for j in range(dim)] for i in range(dim)], (1,1),name, "matriz de flujos en camiones", indexation=True )
+	displayFromDat(dat ,obj.dem,dim, filePrefix="outFiles\\"+name, openPyvis=False)
 	"""
+	
 	
 
 	# la matriz de tiempos (BPR evaluada)
-	preTimeCost = getCostMatrix( G, preflow )
+	preTimeCost = getCostMatrix( G, preflow );
 	timeCost = getCostMatrix( G, flowMatrix );
 
 	# los tiempos de viaje por par OD

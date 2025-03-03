@@ -10,9 +10,14 @@ from itertools import combinations
 import __init__
 from network import Graph, Objective
 from frank_wolfe import frank_wolfe
-from visualization import displayFromMat
+from visualization import *
+
+toneladaPorCamion = 28; # tonelada cargada por camion
+costoPorToneladaPorKm = 0.5 # costo en dolares de mover una tonelada un kilometro
+
 
 def costoTotalScenario( scenario:list[tuple[int]], obj:Objective, G:Graph ) -> float:
+	global costoPorToneladaPorKm, toneladaPorCamion
 	scenarioEdges=[None for _ in range(len(scenario))]
 	for ind in range(len(scenario)):
 		u,v=scenario[ind];
@@ -30,9 +35,14 @@ def costoTotalScenario( scenario:list[tuple[int]], obj:Objective, G:Graph ) -> f
 	cost = 0;
 	for i in range(dim):
 		for j in range(dim):
+			###### opcion que entendi en la reunion
 			cost += G.dist[i][j]*flow[i][j]
-	
-	#displayFromMat( flow, obj.dem, G=G.t0, filePrefix="outFiles\\flow_"+str(scenario[0][0]+1)+"_"+str(scenario[0][1]+1)+"_" if len(scenario)>0 else "outFiles\\flow_Base" )
+			#    $   =    km    *   camion  * (ton/camion) * ($/(ton*km))
+			#cost += G.dist[i][j]*flow[i][j] *toneladaPorCamion*costoPorToneladaPorKm;
+	name = "flow_"+str(scenario[0][0]+1)+"_"+str(scenario[0][1]+1)+"_" if len(scenario)>0 else "flow_Base"
+	#create_clean_xlsx( "outFiles\\flow_mats.xlsx", name )
+	#writeTable( "outFiles\\flow_mats.xlsx", flow, (1,1),name, "matriz de flujos en camiones", indexation=True )
+	#displayFromMat( flow, obj.dem, G=G.t0, filePrefix="outFiles\\"+name  )
 	
 	for ind in range(len(scenario)):
 		u,v=scenario[ind];
