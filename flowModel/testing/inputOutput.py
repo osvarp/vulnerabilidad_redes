@@ -106,7 +106,7 @@ def read_graph( fname:str, dim:int ) -> Graph:
 def read_distStrat( fname:str, dim:int ) -> Objective:
 	obj = Objective( dim )
 	if ( ".tntp" in fname ):
-		print("Error: todavia no pongo esto de leer de un .tntp la estrategia")
+		print("Error: todavia no pongo esto de leer de un .tntp a la estrategia")
 	elif( ".xlsx" in fname ):
 		st,en,sheetname = myGetLine()
 		obj.dem = readExcelMat( fname, dim , (int(st),int(en)) ,sheetname )
@@ -176,7 +176,7 @@ def main( maxIter:int=float("inf"),epsilon:float=1e-6,prnt:int=1,allData:bool=Fa
 	print("lo hacemos con un total de",tot)
 	"""
 
-	G.cap = [ [2000 for _ in range(dim) ] for _ in range(dim) ]
+	#G.cap = [ [2000 for _ in range(dim) ] for _ in range(dim) ] #por si quiero limitar las aristas
 
 	if ( model == 0):
 		fname = myGetLine()[0]
@@ -221,11 +221,13 @@ def main( maxIter:int=float("inf"),epsilon:float=1e-6,prnt:int=1,allData:bool=Fa
 
 if __name__ == "__main__":
 	epsilon=1e-20
+	maxIter=float("inf")
+	maxIter=10000
 	allData = True
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
-	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
+	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
 	thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 
 	update_nodePosition( read_nodeTntp( "testFiles\\SiouxFalls_node.tntp", 24) )
@@ -237,4 +239,4 @@ if __name__ == "__main__":
 	theModel = 0;
 	if ( len(argv) >= 3 ): theModel=int(argv[2]);
 
-	main(epsilon=epsilon,allData=allData,model=theModel,prnt=thePrnt)
+	main(epsilon=epsilon,maxIter=maxIter,allData=allData,model=theModel,prnt=thePrnt)

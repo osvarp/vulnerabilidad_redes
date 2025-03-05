@@ -167,7 +167,7 @@ def main( maxIter:int=float("inf"),epsilon:float=1e-6,prnt:int=1,allData:bool=Fa
 	fname = myGetLine()[0]
 	obj.predem = read_preflow( fname, dim )
 
-	G.cap = [ [2000 for _ in range(dim) ] for _ in range(dim) ]
+	#G.cap = [ [2000 for _ in range(dim) ] for _ in range(dim) ]
 
 	fname = myGetLine()[0]
 	scenario, G.rt = read_scenario( fname,dim )

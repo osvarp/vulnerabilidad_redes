@@ -172,7 +172,7 @@ def main( maxIter:int=float("inf"),epsilon:float=1e-6,prnt:int=1,allData:bool=Fa
 	matrizOD = obj.dem;
 	mImpedanciaAerea = [ [ 0 for _ in range(dim)] for _ in range(dim) ];
 
-	G.cap = [ [2000 for _ in range(dim) ] for _ in range(dim) ]
+	#G.cap = [ [2000 for _ in range(dim) ] for _ in range(dim) ]
 
 	fname = myGetLine()[0]
 	scenario, G.rt = read_scenario( fname,dim )
@@ -200,8 +200,8 @@ if __name__ == "__main__":
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
-	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
-	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
+	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
+	thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 

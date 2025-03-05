@@ -28,7 +28,7 @@ def find_inversions( d1, d2, tol:float ) -> tuple[list[tuple[int]]]:
 			df1=abs(d1[ii][1]-d1[jj][1])
 			df2=abs(d2[i][1]-d2[j][1])
 			if ( df1>tol and df2>tol and ii<jj ):
-				res.append( ((i,j),(ii,jj),min(df1,df2)) );
+				res.append( ((ii,jj),(i,j),min(df1,df2)) );
 	return res;
 
 ##################################################################################################
@@ -68,8 +68,8 @@ def fast_vis_cas( G, obj,data,tol,disp_am=2 ) -> bool:
 		for ind1,ind2,_ in prnt[max(-disp_am,-len(prnt)):]:
 			i,j = ind1; ii,jj=ind2;
 			print("------------------",file=sys.stderr)
-			print(d1[ii],"<->",d2[i],file=sys.stderr)
-			print(d1[jj],"<->",d2[j],file=sys.stderr)
+			print(d1[i],"<->",d2[ii],file=sys.stderr)
+			print(d1[j],"<->",d2[jj],file=sys.stderr)
 			print("------------------",file=sys.stderr)
 	return res
 
@@ -89,9 +89,10 @@ def fpaon_cmp_test( G:Graph, obj:Objective ):
 	for u in range(dim):
 		for v in range(dim):
 			if(G.t0[u][v]>0):
-				scenario.append((u,v));
+				scenario.append((u,v));	
 	allComb = combinations( scenario, cantArcos );
-	dat1 = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData );
+	toIndex={"priv","logi"}
+	dat1 = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData,toIndex=toIndex );
 	dat2 = vulnerabilityAllCombination( G.t0, [[0 for _ in range(dim)] for _ in range(dim)], obj.dem, cantArcos );
 	dat3 = minDist_index( G, obj, scenario );
 	dat1.sort( key=lambda x: (x[1],x[0]) )
@@ -133,8 +134,8 @@ def fast_vis_3( G:Graph, obj:Objective, data, tol:float, disp_am:int=2  )->bool:
 def case_maker():
 	global myFile
 	G=readFile(myFile)
-	n=6
-	hh = 10**5
+	n=10
+	hh = 2*10**5
 	dist_prob = UniformDistribution(2*hh,4*hh)
 	beta=0.9
 	obj = Objective(len(G.t0))
@@ -177,9 +178,10 @@ def refining_case( do, previs, tol:float = 0.1, disp_am:int=2):
 	for _ in range(n):
 		u,v,Dem,delay=sys.stdin.readline().split();
 		u,v=int(u)-1,int(v)-1;
-		Dem = float(Dem)
+		Dem = float(Dem); delay = float(delay);
 		# con delay no hago nada todavia
 		obj.dem[u][v] = Dem;
+		obj.delay[u][v] = delay;
 		#print(u+1+1,v+1+1,Dem,0)
 	dat = do(G,obj)
 	previs( G,obj,dat,tol, disp_am )
@@ -190,9 +192,9 @@ def refining_case( do, previs, tol:float = 0.1, disp_am:int=2):
 if __name__=="__main__":
 	import random
 	#random.seed( 576263 );
-	ask = True;
+	ask = False;
 	disp_am=4;
-	tol=0.01;
+	tol=0.1;
 
 	###############################
 	##### logistic vs. social #####
@@ -202,5 +204,5 @@ if __name__=="__main__":
 	###############################
 	#### flow vs. prev vs. AoN ####
 	###############################
-	#refining_case( fpaon_cmp_test,fast_vis_3, tol=tol,disp_am=disp_am)
-	meine_interactor( fpaon_cmp_test,fast_vis_3,tol=tol,ask=ask )
+	refining_case( fpaon_cmp_test,fast_vis_3, tol=tol,disp_am=disp_am)
+	#meine_interactor( fpaon_cmp_test,fast_vis_3,tol=tol,ask=ask )

@@ -1,0 +1,30 @@
+# dim y cantidad de arcos
+24 1
+
+# grafo
+testFiles\SiouxFalls_net.tntp
+
+# estrategia de distribucion
+.txt
+
+9
+1 8 1059589.781794 0
+1 19 235789.577416 0
+1 22 6609.833391 0
+2 8 1130073.493603 0
+2 19 251474.255494 0
+2 22 12.945064 0
+12 8 10019.655064 0
+12 19 1214212.919041 0
+12 22 1245721.307305 0
+
+# preflujo
+null
+
+# escenario de disrupcion
+.txt
+2
+6 8 0
+1 3 0
+# pareja 2
+# 2 6 0 # esta va con el 1-3

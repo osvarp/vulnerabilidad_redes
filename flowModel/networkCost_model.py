@@ -196,7 +196,6 @@ def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:in
 	displayFromDat(dat ,obj.dem,dim, filePrefix="outFiles\\"+name, openPyvis=False)
 	"""
 	
-	
 
 	# la matriz de tiempos (BPR evaluada)
 	preTimeCost = getCostMatrix( G, preflow );
