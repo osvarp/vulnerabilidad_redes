@@ -2,23 +2,102 @@
 
 Hola,
 
-Creo que asi es una mejor manera de entregar/manejar el codigo.
-
   _
 _| |_
 (-_-)
 
 # Mejoras posibles para el codigo
-* Todavia no he integrado el algoritmo que genera los preflujos a algun modelo (esta parte falta discutirla).
-* En utils\visualization.py estoy usando dos librerias distintas para hacer la interfaz con excel. Debo quedarme con solo una porque eso esta raro.
-* Mi implementacion de Fortune's Algorithm (for Delaunay Triangulation) tiene algunos problemas cuando dos puntos tienen el mismo 'y'.
-* Mi implementacion de 'createVoronoiGraph' puede tener bugs si dos elementos tienen |p1.y-p2.y| <= EPS
+*  En utils\visualization.py estoy usando dos librerias distintas para hacer la interfaz con excel. Debo quedarme con solo una porque eso esta raro.
 * Debo??, eventualmente????, generar una representacion de lista de aristas del grafo. Esto porque los grafos con los que trabajaremos casi siempre seran poco densos [E=O(n) porque usualmente seran grafos planares ]
-* Repeti codigo en utils\testing\testing.py y flowModel\testing\testing.py (la funcion 'randomMatrix' ), tambien entre randomGraphModels\testing\testing.py y utils\testing\testing.py (displayPolygon)
 * ¿Hacer pruebas unitarias de lo que ocurre en utils\pathAlgorithms.py?
 * Me parece un poco extraño el funcionamiento del argumento 'obj' de 'dijkstra' en utils\pathAlgorithm.py
-* En randomGraphModels\voronoyNetwork.py hay otra implementacion de Dijkstra y hay un disjoint set union-find(DSU)
-* Simplificar la interfaz hacia la implementacion de mi voronoi-based-network en randomGraphModels\
-* Agregar documentacion para flowModel\conjFrankWolfe.py, flowModel\testing\convergenceTntpComparisonTest.py, flowModel\testing\inputOutput.py
+* Agregar documentacion para flowModel\conjFrankWolfe.py, testing\convergence_testing.py, inputOutput.py
 * Lo de la carpeta caseGeneration/ todavia no esta bien documentado
 * Lo que me invente con utils\visualization.node_position puede generar situaciones extrañas si el mismo script se usa para testear varios grafos (con topologias distintas).
+* A ratos el algoritmo gravitacional en caseGeneration\gravitationalAlgo.py falla en la linea 32 por una division entre 0 (cuando las demandas estan muy estresados)
+* No tengo programado casos en donde la constante 'beta' no sea entero.
+* Se puede? paralelizar los llamados de model.networkCost_model.scenario_index al calculo de los costos
+* El test que hago en tests\convergence_testing.py para evaluar la validez de frank-wolfe ante grafos pseudo-aleatorios no me parece muy coherente
+
+# Dependencias
+
+random :
+	* tests\utils_testing.py
+	* utils\randomDistributions.py
+	* tests\numerical_testing.py
+	* tests\testing_utilities.py
+	* model\vulnerability_randomCombination.py
+	* caseGeneration\comp_maker.py
+	
+time :
+	* tests\numerical_testing.py
+	* tests\convergence_testing.py
+	
+scipy : 
+	* tests\numerical_testing.py
+	
+
+matplotlib:
+	* tests\utils_testing.py
+
+math:
+	* utils\geometryPrimitives.py
+	* utils\randomDistributions.py
+	* utils\visualization.py
+	* model\networkCost_model.py
+	* model\numericalMethodsAndFunctions.py
+	* caseGeneration\comp_maker.py
+
+
+itertools:
+	* model\operational_allCombination.py
+	* model\vulnerability_allCombination.py
+
+heapq:
+	* utils\pathAlgorithm.py
+
+pyvis:
+	* utils\visualization.py
+	
+xlsxwriter:
+	* utils\visualization.py
+	
+openpyxl:
+	* utils\visualization.py
+
+os:
+	* Muchos de los __init__.py (para añadir cosas al path)
+	* inputOutput.py
+	
+sys:
+	* Muchos de los __init__.py (para añadir cosas al path)
+	* utils\visualization.py
+	* tests\numerical_testing.py
+	* tests\convergence_testing.py
+
+
+# Constantes
+*********** model\networkCost_model.py
+toneladaPorCamion
+costoPorToneladaPorKm
+personaPorCamion
+equivalenciaCamionAuto
+dolar_pesos (creo que ya no la uso para nada)
+VSTV
+DeprivationFunction (es una funcion, pero pues nada)
+identificadorFuncionActual (creo que ya no lo uso para nada)
+*********** model\numericalMethodsAndFunctions.py
+alpha
+beta
+
+# Cosas no-procesadas aun para el modo 'libreria'
+- caseGeneration\batch_tester.py : Creo que este no debería estar en una version final, pues es un metodo que use yo para generar casos de experimentacion.
+- initialModel
+- otherModel
+- randomGraphModels
+
+* Mi implementacion de Fortune's Algorithm (for Delaunay Triangulation) tiene algunos problemas cuando dos puntos tienen el mismo 'y'.
+* Mi implementacion de 'createVoronoiGraph' puede tener bugs si dos elementos tienen |p1.y-p2.y| <= EPS
+* Repeti codigo en utils\testing\testing.py y flowModel\testing\testing.py (la funcion 'randomMatrix' ), tambien entre randomGraphModels\testing\testing.py y utils\testing\testing.py (displayPolygon)
+* En randomGraphModels\voronoyNetwork.py hay otra implementacion de Dijkstra y hay un disjoint set union-find(DSU)
+* Simplificar la interfaz hacia la implementacion de mi voronoi-based-network en randomGraphModels\
