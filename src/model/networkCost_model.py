@@ -4,6 +4,7 @@ Autor: Oscar Vargas Pabon
 Implemento las cosas directamente relacionadas al modelo de vulnerabilidad
 """
 import math
+from multiprocessing import Process,Queue
 
 from model.conjFrankWolfe import conjugate_frankWolfe
 from model.frank_wolfe import frank_wolfe, getCostMatrix
@@ -217,7 +218,44 @@ def costoTotalScenario( scenario:list[tuple], obj:Objective, G:Graph, maxIter:in
 		assert( flowMatrix[u][v] == 0 )
 	return (costoTransporte,costoLogistico,costoPrivacion) 
 
-def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),epsilon:float=1e-6, algorithm:str="CFW", toIndex:set[str]={"transp","logi","priv"}, allData:bool=False ):
+def calc_scenarios_cost( G:Graph, obj:Objective, scenarios, maxIter:int, epsilon:float, algorithm:str):
+	"""
+	Utiliza invoca iterativamente a 'costoTotalScenario' y de esta manera
+		evalua los costes de todos los escenarios
+	"""
+	res = []
+	for scen in scenarios:
+		# Calculo el costo total del escenario
+		ret_val = costoTotalScenario( scen, obj, G, maxIter=maxIter,epsilon=epsilon,algorithm=algorithm );
+		res.append( (scen,ret_val) );
+	return res;
+
+def costoTotalScenario_paral( G:Graph,obj:Objective,scen,maxIter:int,epsilon:float,algorithm:str, q:Queue ):
+	"""
+	El unico proposito de esta funcion es retornarle a 'calc_scenarios_cost_paral' 
+		mediante la cola de multiprocessing.Queue los datos computados en el caso
+	"""
+	ret_val = costoTotalScenario( scen, obj, G, maxIter=maxIter,epsilon=epsilon,algorithm=algorithm );
+	q.put( (scen,ret_val) );
+def calc_scenarios_cost_paral( G:Graph, obj:Objective, scenarios, maxIter:int, epsilon:float, algorithm:str):
+	"""
+	Utiliza multiprocessing para paralelizar las invocaciones a 'costoTotalScenario' y de esta manera
+		evaluar los costes de todos los escenarios
+	"""
+	q = Queue();
+	proc = []
+	for scen in scenarios:
+		p = Process(target = costoTotalScenario_paral, args=(G.copy(),obj.copy(),scen,maxIter,epsilon,algorithm,q,));
+		proc.append(p)
+		p.start()
+	for p in proc:
+		p.join()
+	res = []
+	while ( not q.empty() ):
+		res.append( q.get() )
+	return res;
+
+def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),epsilon:float=1e-6, algorithm:str="CFW", paral:bool=True, toIndex:set[str]={"transp","logi","priv"}, allData:bool=False ):
 	"""
 	Parameters
 	----------
@@ -228,6 +266,7 @@ def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),
 	maxIter: La cantidad maxima de iteraciones a ejecutar en cada subproblema de Equilibrio de Usuario
 	epsilon: La precicion/tolerancia a calcular el subproblema de Equilibrio de Usuario
 	algorithm : indica el algoritmo para calcular el UE. Opciones: "FW" Frank-Wolfe, "CFW" Conjugate Frank-Wolfe
+	paral : indica si se ejecutara en paralelo el algoritmo
 	toIndex : un set que contiene cadenas que representan los costos que se han de agregar para hallar
 				el indice de un escenario. 'transp' representa el costo de transporte, 'logi' representa
 				el costo logistico, y 'priv' representa el costo de privacion.
@@ -271,11 +310,14 @@ def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),
 	costoTotSistemaBase = costoTot( ret_val )
 
 	G.rt = tmp_rt # regreso estos datos a su lugar
+
+	if ( paral ):
+		my_calc_scenarios_cost = calc_scenarios_cost_paral
+	else:
+		my_calc_scenarios_cost = calc_scenarios_cost
 	
 	dat = [((),(-1,ret_val[0],ret_val[1],ret_val[2]))] if allData else [];
-	for scen in scenarios:
-		# Calculo el costo total del escenario
-		ret_val = costoTotalScenario( scen, obj, G, maxIter=maxIter,epsilon=epsilon,algorithm=algorithm );
+	for scen, ret_val in my_calc_scenarios_cost( G, obj, scenarios, maxIter, epsilon, algorithm ):
 		costoTotSistemaEscenario = costoTot( ret_val )
 		
 		index = (costoTotSistemaEscenario-costoTotSistemaBase)/costoTotSistemaBase

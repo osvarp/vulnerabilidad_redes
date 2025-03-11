@@ -20,8 +20,9 @@ Hace falta mirar una licencia.
 * Lo que me invente con utils\visualization.node_position puede generar situaciones extrañas si el mismo script se usa para testear varios grafos (con topologias distintas).
 * A ratos el algoritmo gravitacional en caseGeneration\gravitationalAlgo.py falla en la linea 32 por una division entre 0 (cuando las demandas estan muy estresados)
 * No tengo programado casos en donde la constante 'beta' no sea entero.
-* Se puede? paralelizar los llamados de model.networkCost_model.scenario_index al calculo de los costos
 * El test que hago en tests\convergence_testing.py para evaluar la validez de frank-wolfe ante grafos pseudo-aleatorios no me parece muy coherente
+* No hay un test para comparar el calculo del indice paralelo vs. iterativo
+* Ya no me parece adecuado tener el calculo del indice y el de los costes en model/networkCost_model.py
 
 # Dependencias
 

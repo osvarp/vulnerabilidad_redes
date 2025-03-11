@@ -61,12 +61,12 @@ Notas:
 
 from sys import stdin, stderr, argv
 
-from src.utils.network import Graph, Objective
-from src.model.vulnerability_allCombination import *
-from src.model.vulnerability_randomCombination import *
-from src.model.operational_allCombination import *
+from utils.network import Graph, Objective
+from model.vulnerability_allCombination import *
+from model.vulnerability_randomCombination import *
+from model.operational_allCombination import *
 
-from src.utils.visualization import *
+from utils.visualization import *
 
 def createDatOp( dat,G:Graph ) :
 	# perdon por esta busqueda lineal. Me da pereza hacerlo mejor
@@ -229,7 +229,7 @@ if __name__ == "__main__":
 	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
 	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 
-	update_nodePosition( read_nodeTntp( "data\\graph\\SiouxFalls_node.tntp", 24) )
+	update_nodePosition( read_nodeTntp( "..\\data\\graph\\SiouxFalls_node.tntp", 24) )
 
 
 	
