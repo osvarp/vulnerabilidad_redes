@@ -1,0 +1,12 @@
+[project]
+name = "En_progreso"
+version = "0.0.1"
+authors = [
+	{ name = "Oscar Vargas Pabon", email = "oscar.vargas2004@outlook.com" },
+]
+description = "En_progreso"
+
+readme = "README.md"
+dependencies = [
+	
+]

@@ -6,6 +6,10 @@ Hola,
 _| |_
 (-_-)
 
+Tengo entendido que todo el codigo que se quiera importar debe estar en src/.
+No he terminado de hacer el pyproject.toml
+Hace falta mirar una licencia.
+
 # Mejoras posibles para el codigo
 *  En utils\visualization.py estoy usando dos librerias distintas para hacer la interfaz con excel. Debo quedarme con solo una porque eso esta raro.
 * Debo??, eventualmente????, generar una representacion de lista de aristas del grafo. Esto porque los grafos con los que trabajaremos casi siempre seran poco densos [E=O(n) porque usualmente seran grafos planares ]
