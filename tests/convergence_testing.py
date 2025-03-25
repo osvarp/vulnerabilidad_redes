@@ -133,52 +133,6 @@ def checkFrankWolfeRandom( seed:int, iterations:int, dim : int, density:float, d
 ############################# comparando con .tntp ##################################################
 #####################################################################################################
 
-def myReadLine_ccc(f):
-	act = f.readline()
-	if ( act == '' ): act = None;
-	else : act = act.strip().split()
-	return act
-
-def read_tripsTntp( fname:str ):
-	with open(fname+"_trips.tntp","r") as f:
-		ln = lambda : myReadLine_ccc(f)
-		act = ln()
-		while ( act != None and ( len(act)<1 or act[0] != "<NUMBER" ) ):
-			act = ln()
-		dim:int=int(act[3]);
-		matrizOD = [[0 for _ in range(dim)] for _ in range(dim)]
-		while (act != None and (len(act)<1 or act[0] != "Origin" )  ):
-			act = ln()
-		while ( act != None ):
-			node:int=int(act[1])-1
-			act = ln()
-			while ( act != None and (len(act)==0 or act[0] != "Origin" )):
-				refin=[]
-				isNum = lambda char : ord('0')<=ord(char) and ord(char) <= ord('9')
-				for cad in act:
-					if ( isNum(cad[0]) ):
-						if ( isNum(cad[-1]) ):
-							refin.append(cad)
-						else:
-							refin.append(cad[:-1])
-				for ind in range(0,len(refin),2):
-					matrizOD[node][int(refin[ind])-1] = float(refin[ind+1])
-				act = ln()
-				while (act!=None and len(act) == 0):
-					act = ln()
-	return matrizOD
-
-def read_flowTntp( fname:str, dim:int ):
-	with open(fname+"_flow.tntp","r") as f:
-		ln = lambda : myReadLine_ccc(f)
-		act = ln() # la que no tiene nada
-		act = ln()
-		flow=[[0 for _ in range(dim)] for _ in range(dim)]
-		while ( act != None ):
-			flow[int(act[0])-1][int(act[1])-1] = float(act[2])
-			act = ln()
-	return flow
-
 def objectiveFunctionVal( flow:list[list[float]],G:Graph ) -> float:
 	dim:int = len(G.t0)
 	res:float =0;

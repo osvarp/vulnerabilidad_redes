@@ -23,6 +23,14 @@ Hace falta mirar una licencia.
 * El test que hago en tests\convergence_testing.py para evaluar la validez de frank-wolfe ante grafos pseudo-aleatorios no me parece muy coherente
 * No hay un test para comparar el calculo del indice paralelo vs. iterativo
 * Ya no me parece adecuado tener el calculo del indice y el de los costes en model/networkCost_model.py
+* Tengo serias dudas sobre dejar los atributos de vuln.Data como publicos (no se como hacer que vuln.model pueda leerlos)
+* Inclui metodos para modificar las constantes usadas por el modelo, pero todavia no hay nada que las 'carge'
+* Repeti algunos asertos (_node_assert y _edge_assert) entre vuln.Data y vuln.Model
+* Me falta incluir la interfaz para casos en donde no se quiera especificar los escenarios (donde los generamos todos)
+* No se como incluir (o si incluir) los metodos de visualizacion (pyvis, stdout, excel) para la API
+* Hay constantes en vuln.Model que no estan traducidas al ingles
+* No he probado nada de lo que esta en vuln.py
+* Deberia separar los metdos para leer tntps de visualization ?????????
 
 # Dependencias
 
