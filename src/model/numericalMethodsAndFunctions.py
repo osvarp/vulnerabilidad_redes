@@ -38,6 +38,8 @@ def evaluateDerBPR( f:float, t0:float, c:float,RT:float) -> float :
 	if ( c == 0 ): return 0;
 	return t0*alpha*beta*pow(f,beta-1)*pow(c,-beta);
 
+################################# calculo por polinomio ##################################
+
 def buildBeckmannPolynomial( mainFlow:list[list[float]],guessFlow:list[list[float]], preflow:list[list[float]],G:Graph )->list[float]:
 	"""
 	Construye el polinomio en gamma que representa la funcion de beckmann evaluada en xq + gamma*(pq-xq)
@@ -137,20 +139,97 @@ def evaluatePolynomial( x : float, polynomial : list[float] ):
 		res += polynomial[deg] * pow(x,deg);
 	return res;
 
+############################### calculo iterativo ##############################
+
+def iterative_beckmann( mainFlow:list[list[float]], guessFlow:list[list[float]], preflow:list[list[float]],G:Graph, gamma:float ):
+	"""
+	Calcula z(gamma) para algun gamma particular y z es el polinomio de beckmann.
+	Esto lo hace de manera iterativa
+
+	Parameters
+	----------
+	mainFlow : el flujo principal
+	guessFlow : el flujo auxiliar
+	preflow : el flujo previo
+	mImpedanciaT0 : la matriz de impedancia
+	mCapacidad : La matriz con las capacidades de cada arco
+	gamma : el valor a evaluar la funcion
+
+	Returns
+	-------
+	z(gamma) donde z es la funcion de beckermann
+	"""
+	dim = len(mainFlow)
+	intFun = 00
+	for rowInd in range(dim):
+		for colInd in range(dim):
+			flowDelta = (guessFlow[rowInd][colInd]-mainFlow[rowInd][colInd]);
+			intFun += evaluateIntBPR( mainFlow[rowInd][colInd]+gamma*flowDelta + preflow[rowInd][colInd], G.t0[rowInd][colInd], G.cap[rowInd][colInd],G.rt[rowInd][colInd] )
+	return intFun
+def iterative_firstDerivative( mainFlow:list[list[float]], guessFlow:list[list[float]], preflow:list[list[float]],G:Graph, gamma:float ):
+	"""
+	Calcula z'(gamma) para algun gamma particular y z es el polinomio de beckmann.
+	Esto lo hace de manera iterativa
+
+	Parameters
+	----------
+	mainFlow : el flujo principal
+	guessFlow : el flujo auxiliar
+	preflow : el flujo previo
+	mImpedanciaT0 : la matriz de impedancia
+	mCapacidad : La matriz con las capacidades de cada arco
+	gamma : el valor a evaluar la funcion
+
+	Returns
+	-------
+	z'(gamma) donde z es la funcion de beckermann
+	"""
+	dim = len(mainFlow)
+	fun = 0
+	for rowInd in range(dim):
+		for colInd in range(dim):
+			flowDelta = (guessFlow[rowInd][colInd]-mainFlow[rowInd][colInd]);
+			fun += evaluateBPR( mainFlow[rowInd][colInd]+gamma*flowDelta + preflow[rowInd][colInd], G.t0[rowInd][colInd], G.cap[rowInd][colInd],G.rt[rowInd][colInd] ) * flowDelta;
+	return fun
+def iterative_secondDerivative( mainFlow:list[list[float]], guessFlow:list[list[float]], preflow:list[list[float]],G:Graph, gamma:float ):
+	"""
+	Calcula z''(gamma) para algun gamma particular y z es el polinomio de beckmann.
+	Esto lo hace de manera iterativa
+
+	Parameters
+	----------
+	mainFlow : el flujo principal
+	guessFlow : el flujo auxiliar
+	preflow : el flujo previo
+	mImpedanciaT0 : la matriz de impedancia
+	mCapacidad : La matriz con las capacidades de cada arco
+	gamma : el valor a evaluar la funcion
+
+	Returns
+	-------
+	z''(gamma) donde z es la funcion de beckermann
+	"""
+	dim = len(mainFlow)
+	derFun = 0
+	for rowInd in range(dim):
+		for colInd in range(dim):
+			flowDelta = (guessFlow[rowInd][colInd]-mainFlow[rowInd][colInd]);
+			derFun += evaluateDerBPR( mainFlow[rowInd][colInd]+gamma*flowDelta + preflow[rowInd][colInd], G.t0[rowInd][colInd], G.cap[rowInd][colInd],G.rt[rowInd][colInd] ) * (flowDelta**2);
+	return derFun
 
 #####################################################################################################
 ##################################### Metodos numericos #############################################
 #####################################################################################################
 
-def newtonRaphtonMethod( poly:list[float], derPoly:list[float], epsilon:float=1e-6, maxIter:int=float('inf') ) -> float:
+def newtonRaphtonMethod( fun, derFun, epsilon:float=1e-6, maxIter:int=float('inf') ) -> float:
 	"""
 	Aplica el metodo Newton-Raphton para minimizar la funcion de beckmann (hallando un
 	cero en su derivada y aprovechandose que esta es convexa).
 
 	Parameters
 	----------
-	poly : Un polinomio que representa la primera derivada de la funcion de beckmann
-	derPoly : Un polinomio que representa la segunda derivada de la funcion de beckmann
+	fun : Una función fun:float->float que vamos a encontrar la raiz
+	derFun : Una función derFun:float->float tal que fun'=derFun
 	epsilon : Representa la precicion a la que se va a calcular la respuesta. Esta funcion utiliza
 				este valor para evaluar cuando el criterio de convergencia es suficiente.
 	maxIter : El tope a las iteraciones del metodo numerico
@@ -158,27 +237,27 @@ def newtonRaphtonMethod( poly:list[float], derPoly:list[float], epsilon:float=1e
 	prevGamma, gamma =100, 1;
 	counter = 0;
 	while ( prevGamma-gamma >= epsilon and gamma >= 0 and gamma <= 1 and counter < maxIter ):
-		fun = evaluatePolynomial( gamma, poly );
-		derFun = evaluatePolynomial(gamma,derPoly);
+		val = fun(gamma);
+		derVal = derFun(gamma);
 		prevGamma = gamma;
-		if ( fun == 0 ):
+		if ( val == 0 ):
 			convergences = True;
 		else:
-			assert (derFun != 0);
-			gamma = gamma - fun/derFun;
+			assert (derVal != 0);
+			gamma = gamma - val/derVal;
 		counter += 1;
 	# para asegurar que se encuentra entre los limites de la funcion [0,1]
 	gamma = max( min( gamma, 1 ), 0 );
 	return gamma;
 
-def bisectionMethod( poly:list[float], epsilon:float=1e-6, maxIter:int=float('inf') ) -> float :
+def bisectionMethod( fun, epsilon:float=1e-6, maxIter:int=float('inf') ) -> float :
 	"""
 	Aplica el metodo de la biseccion para minimizar la funcion de beckmann (hallando un
 	cero en su derivada y aprovechandose que esta es convexa).
 
 	Parameters
 	----------
-	poly : Un polinomio que representa la primera derivada de la funcion de beckmann
+	fun : Una función fun:float->float que vamos a encontrar la raiz
 	epsilon : Representa la precicion a la que se va a calcular la respuesta. Esta funcion utiliza
 				este valor para evaluar cuando el criterio de convergencia es suficiente.
 	maxIter : El tope a las iteraciones del metodo numerico
@@ -187,10 +266,10 @@ def bisectionMethod( poly:list[float], epsilon:float=1e-6, maxIter:int=float('in
 	counter = 0;
 	while ( upperBound-lowerBound >= epsilon and counter < maxIter ):
 		mid = (upperBound+lowerBound)/2;
-		tmp = evaluatePolynomial( mid, poly );
+		tmp = fun( mid );
 		if ( tmp == 0 ) :
 			lowerBound, upperBound = mid, mid;
-		elif ( tmp * evaluatePolynomial( upperBound,poly ) <= 0 ):
+		elif ( tmp * fun( upperBound ) <= 0 ):
 			lowerBound = mid;
 		else:
 			upperBound = mid;
@@ -198,13 +277,13 @@ def bisectionMethod( poly:list[float], epsilon:float=1e-6, maxIter:int=float('in
 	gamma = (upperBound+lowerBound)/2;
 	return gamma;
 
-def ternarySearch( intPoly:list[float], epsilon:float=1e-6, maxIter:int=float('inf') ) -> float:
+def ternarySearch( fun:list[float], epsilon:float=1e-6, maxIter:int=float('inf') ) -> float:
 	"""
 	Aplica el metodo de la busqueda ternaria para minimizar la funcion de beckmann.
 
 	Parameters
 	----------
-	intPoly : Un polinomio que representa la funcion de beckmann
+	fun : Una función fun:float->float que vamos a minimizar
 	epsilon : Representa la precicion a la que se va a calcular la respuesta. Esta funcion utiliza
 				este valor para evaluar cuando el criterio de convergencia es suficiente.
 	maxIter : El tope a las iteraciones del metodo numerico
@@ -215,8 +294,8 @@ def ternarySearch( intPoly:list[float], epsilon:float=1e-6, maxIter:int=float('i
 		firstThird =  lowerBound + (upperBound-lowerBound)/3;
 		secondThird = upperBound - (upperBound-lowerBound)/3;
 		# calculando las funciones 
-		firstValue = evaluatePolynomial( firstThird, intPoly );
-		secondValue = evaluatePolynomial( secondThird, intPoly );
+		firstValue = fun( firstThird);
+		secondValue = fun( secondThird);
 		# reduciendo el rango
 		if ( firstValue <= secondValue ): upperBound=secondThird;
 		if ( secondValue <= firstValue ): lowerBound = firstThird;
@@ -236,10 +315,19 @@ def minimizeMerge( mainFlow:list[list[float]], guessFlow:list[list[float]], pref
 	epsilon : la tolerancia a usar en los metodos numericos
 	maxIter : El tope a las iteraciones del metodo numerico
 	"""
-	poly = buildFirstDerivativePolynomial( mainFlow, guessFlow, preflow, G );
-	derPoly=buildSecondDerivativePolynomial( mainFlow, guessFlow, preflow, G );
-	#intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, preflow, G )
-	#gamma = bisectionMethod( poly, epsilon, maxIter );
-	gamma = newtonRaphtonMethod( poly, derPoly, epsilon, maxIter );
-	#gamma = ternarySearch( intPoly, epsilon,maxIter );
+	if ( type(beta)==int ):
+		poly = buildFirstDerivativePolynomial( mainFlow, guessFlow, preflow, G );
+		derPoly=buildSecondDerivativePolynomial( mainFlow, guessFlow, preflow, G );
+		#intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, preflow, G )
+		fun = lambda gamma: evaluatePolynomial( gamma, poly )
+		derFun = lambda gamma: evaluatePolynomial( gamma, derPoly )
+		#intFun = lambda gamma: evaluatePolynomial( gamma, intPoly )
+	else:
+		fun = lambda gamma: iterative_firstDerivative( mainFlow, guessFlow, preflow,G, gamma )
+		derFun = lambda gamma: iterative_secondDerivative( mainFlow, guessFlow, preflow,G, gamma )
+		intFun = lambda gamma: iterative_beckmann( mainFlow, guessFlow, preflow,G, gamma )
+	
+	#gamma = bisectionMethod( fun, epsilon, maxIter );
+	gamma = newtonRaphtonMethod( fun, derFun, epsilon, maxIter );
+	#gamma = ternarySearch( intFun, epsilon,maxIter );
 	return gamma

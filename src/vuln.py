@@ -325,7 +325,6 @@ class Model():
 	.. todo::
 		* Constants from model.networkCost_model and model.numericalMethodsAndFunctions
 			are currently unused
-		* The constant self._beta may not work properly when it's of float type
 		* Some of the model.networkCost_model constants are'nt yet translated
 	"""
 	def __init__( self, system_data:Data ):

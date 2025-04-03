@@ -57,7 +57,7 @@ def checkMinimizeMergeRandom( seed:int, iterations:int, dim : int, density:float
 		derPoly=buildSecondDerivativePolynomial( mainFlow, guessFlow, preflow, G )
 		intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, preflow, G )
 		#check with my methods
-		gammaCheck=[bisectionMethod( poly, epsilon ),newtonRaphtonMethod( poly, derPoly, epsilon ),ternarySearch( intPoly, epsilon )]
+		gammaCheck=[bisectionMethod( lambda x: evaluatePolynomial(x,poly), epsilon ),newtonRaphtonMethod( lambda x: evaluatePolynomial(x,poly), lambda x: evaluatePolynomial(x,derPoly), epsilon ),ternarySearch( lambda x: evaluatePolynomial(x,intPoly), epsilon )]
 		#check with scipyMethods
 		allMinimizeOptimizers=['Nelder-Mead','Powell','L-BFGS-B','TNC','COBYLA','SLSQP']
 		for opt in allMinimizeOptimizers:
@@ -163,6 +163,14 @@ def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, p
 			intFun2,fun2, derFun2 = calcIterativeZ( mainFlow, guessFlow, preflow, G, gamma );
 			itTime = time.time() - itTime
 			totItTime += itTime;
+			
+			## el calculo iterativo que uso cuando tengo un beta no entero
+			intFun3 = iterative_beckmann( mainFlow, guessFlow, preflow,G, gamma )
+			fun3 = iterative_firstDerivative( mainFlow, guessFlow, preflow,G, gamma )
+			derFun3 = iterative_secondDerivative( mainFlow, guessFlow, preflow,G, gamma )
+			assert( intFun3 == intFun2 ), "El caso 3 y el 2 los calculo igual."
+			assert( fun3 == fun2 ), "El caso 3 y el 2 los calculo igual."
+			assert( derFun3 == derFun2 ), "El caso 3 y el 2 los calculo igual."
 			
 			# calculo las diferencias relativas
 			difIntFun = abs((intFun1-intFun2)/intFun2);
