@@ -11,11 +11,13 @@ from heapq import heappush, heappop
 # https://docs.python.org/3/library/heapq.html
 
 
-def dijkstra( G:list[list[float]], s : int, obj:set[int]={-1} ) -> tuple[list[float],list[int]]:
+def dijkstra( G:list[list[int]], edg:list[int], w:list[float], s : int, obj:set[int]={-1} ) -> tuple[list[float],list[int]]:
 	"""
 	Parameters
 	----------
-	G : un grafo en representacion de matriz de adyacencia
+	G : un grafo en representacion de lista de adyacencia (mi special mix)
+	edg: indica la incidencia del arco identificado por edg[e]
+	w : indica el peso del arco identificado por edg[e]
 	s : el nodo de origen
 	obj : un conjunto que contiene todos los destinos de interes
 
@@ -46,10 +48,12 @@ def dijkstra( G:list[list[float]], s : int, obj:set[int]={-1} ) -> tuple[list[fl
 		if ( distNode <= dist[node] ):
 			if ( node in obj ): found_elements += 1; # solo entro una vez por nodo
 
-			for edge in range(len(G[node])):
-				if ( G[node][edge] > 0 and distNode + G[node][edge] < dist[edge] ):
-					dist[edge] = distNode + G[node][edge];
-					pi[edge] = node;
+			for eind in G[node]:
+				edge = edg[eind]
+				weight = w[eind]
+				if ( distNode + weight < dist[edge] ):
+					dist[edge] = distNode + weight;
+					pi[edge] = (node,eind);
 					depth[edge] = depth[node]+1;
 					heappush( pq, (dist[edge],edge) );
 	return dist,pi, depth;
@@ -57,47 +61,39 @@ def dijkstra( G:list[list[float]], s : int, obj:set[int]={-1} ) -> tuple[list[fl
 
 def floydWarshal( G:list[list[float]] ) -> list[list[float]]:
 	"""
-	Calcula el all-pairs shortest path para el grafo G en representacion matricial
+	Calcula el all-pairs shortest path para el grafo G
 
 	Parameters
 	----------
-	G: grafo en representacion matriz de adyacencia
+	G : un grafo en representacion de lista de adyacencia (mi special mix)
+	edg: indica la incidencia del arco identificado por edg[e]
+	w : indica el peso del arco identificado por edg[e]
 
 	Returns
 	-------
 	list[list[float]] : una matriz donde dist[u][v] es la distancia minima de 'u' a 'v'
 	"""
-	dist = [[ 0 for _ in range(len(G))] for _ in range(len(G))]
-	for i in range(len(G)): # Genero la matriz con los valores iniciales
-		for j in range(len(G)):
-			if ( i == j ): dist[i][j] = 0;
-			elif ( G[i][j] != 0 ): dist[i][j] = G[i][j];
-			elif ( G[i][j] == 0 ): dist[i][j] = float("inf");
+	dim = len(G.adj)
+	dist = [[ float("inf") for _ in range(dim)] for _ in range(dim)]
+	# Genero la matriz con los valores iniciales
+	for u in range(dim):
+		for eind in G.adj[u]:
+			v = edj[eind]
+			dist[u][v] = w[eind];
 	# Calculo floyd-warshall
-	for k in range(len(G)):
-		for u in range(len(G)):
-			for v in range(len(G)):
+	for k in range(dim):
+		for u in range(dim):
+			for v in range(dim):
 				dist[u][v] = min(dist[u][v], dist[u][k] + dist[k][v] );
 	return dist;
 
-def matToAdj( G:list[list[float]] ) -> list[list[int]]:
-	"""
-	Transforma un grafo de representacion matriz de adyacencia a lista de adyacencia
-	"""
-	dim:int = len(G)
-	adj = [[] for _ in range(dim)]
-	for u in range(dim):
-		for v in range(dim):
-			if ( G[u][v] > 0 ):
-				adj[u].append( v )
-	return adj;
-
-def pathSumBetween( G : list[list[int]], w : list[list[int]], source : int , destiny : int ) -> list[float]:
+def pathSumBetween( G : list[list[int]], edg:list[int], w : list[float], source : int , destiny : int ) -> list[float]:
 	"""
 	Parameters
 	----------
-	G : un grafo en su representacion de listas de adyacencia
-	w : una matriz que contiene en w[u][v] los pesos de la arista (u,v)
+	G : un grafo en representacion de lista de adyacencia (mi special mix)
+	edg: indica la incidencia del arco identificado por edg[e]
+	w : indica el peso del arco identificado por edg[e]
 	source : vertice de inicio
 	destiny : vertice de destino
 
@@ -116,13 +112,15 @@ def pathSumBetween( G : list[list[int]], w : list[list[int]], source : int , des
 		node : nodo a visitar
 		actVal : suma del camino actual
 		"""
+		nonlocal G, destiny, w, edg
 		if ( node == destiny ):
 			res.append( actVal );
 		else:
 			posible[node] = False;
-			for edge in G[node]:
+			for eind in G[node]:
+				edge = edg[eind]
 				if ( posible[edge] ):
-					recursivePath( edge, actVal+w[node][edge] );
+					recursivePath( edge, actVal+w[eind] );
 			posible[node] = True;
 	recursivePath( source, 0 );
 	return res;

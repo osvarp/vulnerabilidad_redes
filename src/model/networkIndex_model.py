@@ -1,0 +1,116 @@
+"""
+Autor: Oscar Vargas Pabon
+
+Las implementaciones para que el modelo pueda calcular los indices de vulnerabilidad
+	para un conjunto de escenarios a evaluar.
+"""
+from utils.network import Graph, Objective
+from model.networkCost_model import costoTotalSistema, personaPorCamion
+from multiprocessing import Process,Queue
+
+def calc_scenarios_cost( G:Graph, obj:Objective, scenarios, maxIter:int, epsilon:float, algorithm:str):
+	"""
+	Utiliza invoca iterativamente a 'costoTotalSistema' y de esta manera
+		evalua los costes de todos los escenarios
+	"""
+	res = []
+	for scen in scenarios:
+		# Calculo el costo total del escenario
+		ret_val = costoTotalSistema( G.edg_subgraph(set(scen)), obj, maxIter=maxIter,epsilon=epsilon,algorithm=algorithm );
+		res.append( (scen,ret_val) );
+	return res;
+
+def costoTotalSistema_paral( G:Graph,obj:Objective,scen,maxIter:int,epsilon:float,algorithm:str, q:Queue ):
+	"""
+	El unico proposito de esta funcion es retornarle a 'calc_scenarios_cost_paral' 
+		mediante la cola de multiprocessing.Queue los datos computados en el caso
+	"""
+	ret_val = costoTotalSistema( G, obj, maxIter=maxIter,epsilon=epsilon,algorithm=algorithm );
+	q.put( (scen,ret_val) );
+def calc_scenarios_cost_paral( G:Graph, obj:Objective, scenarios, maxIter:int, epsilon:float, algorithm:str):
+	"""
+	Utiliza multiprocessing para paralelizar las invocaciones a 'costoTotalSistema' y de esta manera
+		evaluar los costes de todos los escenarios
+	"""
+	q = Queue();
+	proc = []
+	for scen in scenarios:
+		p = Process(target = costoTotalSistema_paral, args=(G.edg_subgraph(set(scen)),obj.copy(),scen,maxIter,epsilon,algorithm,q,));
+		proc.append(p)
+		p.start()
+	for p in proc:
+		p.join()
+	res = []
+	while ( not q.empty() ):
+		res.append( q.get() )
+	return res;
+
+def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),epsilon:float=1e-6, algorithm:str="CFW", paral:bool=True, toIndex:set[str]={"transp","logi","priv"}, allData:bool=False ):
+	"""
+	Parameters
+	----------
+	G : el grafo. ( tiene informacion como la capacidad, el t0, el tiempo de reparacion y la distancia)
+	obj: los objetivos. Esto tiene la demanda del flujo, del preflujo y el delay para cada OD.
+	cantArcos : la cantidad de arcos que debe tener cada escenario.
+	scenarios : un iterable en donde cada elemento tiene un escenario a calcular
+	maxIter: La cantidad maxima de iteraciones a ejecutar en cada subproblema de Equilibrio de Usuario
+	epsilon: La precicion/tolerancia a calcular el subproblema de Equilibrio de Usuario
+	algorithm : indica el algoritmo para calcular el UE. Opciones: "FW" Frank-Wolfe, "CFW" Conjugate Frank-Wolfe
+	paral : indica si se ejecutara en paralelo el algoritmo
+	toIndex : un set que contiene cadenas que representan los costos que se han de agregar para hallar
+				el indice de un escenario. 'transp' representa el costo de transporte, 'logi' representa
+				el costo logistico, y 'priv' representa el costo de privacion.
+	allData : 'True' si queremos que retorne costo social,transporte,privacion,...
+				'False' si solo queremos que retorne el indicador
+
+	Returns
+	-------
+	[(Escenario,Costo)...] donde 
+			Escenario := ((u,v),...) y (u,v) es una arista irrumpida por el escenario.
+			Costo es el costo del escenario, relativo al sistema base(sin aristas irrumpidas).
+	Notes
+	-----
+		* El escenario base considera todos los RehabilitationTime(rt) como 0
+		* obj.dem entra en personas beneficiadas
+		* obj.predem entra en autos
+		* obj.delay, G.t0, G.rt entran en horas
+		* G.cap entran en autos/hora
+	"""
+	def costoTot( costos:tuple[float] ) -> float:
+		"""
+		Calcula el costo total de un escenario dados los costos generados por 'costoTotalEscenario'
+		"""
+		res:float=0;
+		if ( "transp" in toIndex ): res += costos[0];
+		if ( "logi" in toIndex ): res += costos[1];
+		if ( "priv" in toIndex ): res += costos[2];
+		return res;
+
+	dim = len(G.adj); edim=len(G.edg);
+	demCopy = [None for _ in range(len(obj.dem))]
+	for i in range(len(obj.dem)):
+		demCopy[i] = obj.dem[i]
+		obj.dem[i] = (obj.dem[i][0],obj.dem[i][1],obj.dem[i][2]/personaPorCamion,obj.dem[i][3]) ;
+
+	tmp_rt = G.rt; # una copia, pues el escenario base asume todos los tiempos de rehabilitacion como 0
+	G.rt = [0 for _ in range(edim)]
+	
+	# Calculo el costo Total del sistema base
+	ret_val= costoTotalSistema( G, obj, maxIter=maxIter,epsilon=epsilon, algorithm=algorithm );
+	costoTotSistemaBase = costoTot( ret_val )
+
+	G.rt = tmp_rt # regreso estos datos a su lugar
+
+	# reviso como voy a calcular los escenarios
+	my_calc_scenarios_cost = calc_scenarios_cost_paral if ( paral ) else calc_scenarios_cost
+	
+	dat = [((),(-1,ret_val[0],ret_val[1],ret_val[2]))] if allData else [];
+	for scen, ret_val in my_calc_scenarios_cost( G, obj, scenarios, maxIter, epsilon, algorithm ):
+		costoTotSistemaEscenario = costoTot( ret_val )
+		
+		index = (costoTotSistemaEscenario-costoTotSistemaBase)/costoTotSistemaBase
+		carga = (index, ret_val[0],ret_val[1],ret_val[2]) if allData else index
+
+		dat.append((scen,carga))
+	obj.dem = demCopy;
+	return dat;

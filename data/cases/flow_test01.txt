@@ -2,7 +2,7 @@
 24 1
 
 # grafo
-..\data\graph\SiouxFalls_net.tntp
+data\graph\SiouxFalls_net.tntp
 
 # Estrategia de distribucion
 .txt

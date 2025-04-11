@@ -11,67 +11,17 @@ from sys import stderr
 import time
 
 import __init__
-from model.numericalMethodsAndFunctions import evaluateIntBPR
+
 from model.frank_wolfe import *
 from model.conjFrankWolfe import *
 
 from utils.visualization import *
 from utils.network import *
 
-from model.networkCost_model import sparseMat
+#from model.networkCost_model import sparseMat
 from utils.pathAlgorithm import *
 
 from testing_utilities import *
-
-#######################################################################################################
-##################### probamos la funcion que retorna verifica frank-wolfe ############################
-#######################################################################################################
-
-maxMinCostDif=[] # xd
-def checkMaxMinCost( flowMat:list[list[float]], G:Graph, listOD:list[tuple] ) -> tuple[float]:
-	"""
-	Parameters
-	----------
-	flowMat : La matriz de flujo
-	mImpedanciaT0 : La matriz de impedancia a flujo libre
-	mCapacidad : La matriz con las capacidades de cada arco
-	listOD : la lista con todos los (O,D,demand)
-
-	Returns
-	-------
-	(a,b) donde
-		a := el costo del camino de menor costo entre O y D ( de los que tienen flujo )
-		b := el costo del camino de mayor costo entre O y D ( de los que tienen flujo )
-	"""
-	dim = len(flowMat)
-	costMat= getCostMatrix( G, flowMat, [[0 for _ in range(dim)] for _ in range(dim)] );
-	# construyo la lista de adyacencia
-	adjG = matToAdj( flowMat )
-	allMini,allMaxi=[],[]
-	for O, D, _ in listOD:
-		# calculo todos los caminos posibles
-		costPth= pathSumBetween( adjG, costMat, O, D )
-		#foundCost = getPathCost( flowMat, costMat, O, D );
-		foundCost = -1; # este metodo ya no aplica
-
-		# encuentro el camino de menor y mayor costo
-		if ( len(costPth)>0 ):
-			mini,maxi = min( costPth ), max(costPth);
-		else:
-			mini,maxi=-1,-1
-		allMini.append(mini); allMaxi.append(maxi);
-		maxMinCostDif.append( (mini,foundCost,maxi) );
-	return allMini,allMaxi;
-
-
-def printAllMaxMinCostDif():
-	"""
-	Imprime los caminos minimos, maximos y el encontrado por 'getPathCost' en todas las invocaciones
-		de 'checkMaxMincost'
-	"""
-	tmp = lambda x: "%.16f"%(x);
-	printTable([("minimal cost path",25),("found by 'getPathCost'",25), ("maximal cost path",25)],maxMinCostDif,title="Resultados 'getPathCost'",fun= tmp);
-
 
 #######################################################################################################
 ############################# probamos la convergencia de frank-wolfe #################################
@@ -96,59 +46,50 @@ def checkFrankWolfeRandom( seed:int, iterations:int, dim : int, density:float, d
 	data = []; tData=[];
 	for it in range(iterations):
 		G = randomGraph( dim, density );
-		obj = Objective( dim )
-		obj.dem = randomMatrix( dim, densOD, topeSuperior=10 );
-		listOD = sparseMat( obj.dem )
+		obj = Objective()
+		matdem = randomMatrix( dim, densOD, topeSuperior=10 );
+		for i in range(dim):
+			for j in range(dim):
+				if ( matdem[i][j] > 0 ):
+					obj.add_trip( i, j, demand=matdem[i][j] )
+		listOD = obj.dem;
 		if ( updates ): print( "Progreso Frank-wolfe [%d/%d]" % ( it+1,iterations ), file=stderr );
 
 		# calculo mi version
 		start_time = time.time()
 		matFlow, myIterations = frank_wolfe( G, listOD, epsilon=epsilon, testing = True, maxIter=maxIter );
 		myTime = time.time() - start_time;
-
-		mini, maxi = checkMaxMinCost( matFlow, G, listOD );
+		fw_cv = objectiveFunctionVal( matFlow, G )
 
 		start_time = time.time()
 		cflow, cIterations =conjugate_frankWolfe(G, listOD, epsilon=epsilon,maxIter=maxIter,testing=True)
 		myTime_conj = time.time() -start_time
-		
-		cmini, cmaxi = checkMaxMinCost( cflow, G, listOD )
+		cfw_cv = objectiveFunctionVal( cflow, G )
 
-		# guardo los datos
-		for i in range(len(listOD)):
-			rel_fun = lambda x,y: (x-y)/y
-			dif = -1 if maxi[i] == 0 else rel_fun(maxi[i],mini[i]);
-			cdif = -1 if cmaxi[i]==0 else rel_fun(cmaxi[i],cmini[i]);
-			data.append( (it+1, dif, (mini[i],maxi[i]), cdif, (cmini[i],cmaxi[i]) ) );
-		tData.append((myIterations,myTime,cIterations,myTime_conj));
+		tData.append((myIterations,myTime,fw_cv,cIterations,myTime_conj,cfw_cv));
 
 	# imprimo las tablas para ver los datos bonitos
-	tmp = lambda x: "%.10f"%(x) if type(x)==float else ("%.6f _ %.6f"%(x[0],x[1])if type(x)==tuple else str(x))
-	printTable( [("run",8),("FW diff",20),("FW bounds",35),("CFW diff",20),("CFW bounds",35)], data, title="Resultados convergencia (conjugate)frank-wolfe",fun=tmp,numerated=False )
-	print()
-	printTable([("FW iter",20),("FW time",22),("CFW iter",20),("CFW time",22)],tData,title="Tiempos (conjugate)Frank-Wolfe",numerated=True)
+	printTable([("FW iter",12),("FW time",22),("FW conv",22),("CFW iter",12),("CFW time",22),("CFW conv",22)],tData,title="Tiempos (conjugate)Frank-Wolfe",numerated=False)
 	print()
 
 #####################################################################################################
 ############################# comparando con .tntp ##################################################
 #####################################################################################################
 
-def objectiveFunctionVal( flow:list[list[float]],G:Graph ) -> float:
-	dim:int = len(G.t0)
-	res:float =0;
-	for u in range(dim):
-		for v in range(dim):
-			res += evaluateIntBPR( flow[u][v], G.t0[u][v], G.cap[u][v], G.rt[u][v] )
-	return res;
-
 def evaluateSolution( fname:str, epsilon:float=1e-6, maxIter:int=float("inf"),calcBounds:bool=True,update:bool=False ):
 	G=readFile( fname+"_net.tntp" );
-	dim = len(G.t0)
-	obj = Objective( dim )
+	obj = Objective()
 	obj.dem = read_tripsTntp(fname)
-	bestFlow = read_flowTntp( fname, dim )
 
-	listOD = sparseMat( obj.dem )
+	raw_bestFlow = read_flowTntp( fname, len(G.adj) )
+	bestFlow = [0 for _ in range(len(G.edg))]
+	for u in range(len(G.adj)):
+		for eind in G.adj[u]:
+			v = G.edg[eind]
+			bestFlow[eind] = raw_bestFlow[u][v]
+
+
+	listOD = obj.dem
 
 	if(update):print("inicia FW...",file=stderr)
 
@@ -189,9 +130,9 @@ if __name__ == "__main__":
 	fname = "..\\data\\graph\\SiouxFalls" #sioux
 	#fname = "..\\data\\graph\\Winnipeg" # Winnipeg
 	#fname = "..\\data\\graph\\Anaheim" # Anaheim
-	epsilon = 1e-15
+	epsilon = 1e-8
 	maxIter = float("inf")
-	maxIter = 80
+	maxIter = 60
 	update=True
 	
 	evaluateSolution( fname, epsilon=epsilon, maxIter=maxIter, calcBounds=False,update=update )

@@ -18,44 +18,19 @@ Estoy probando los archivos en src\\utils
 * geometryPrimitives : probado indirectamente en randomGraphs_testing.py
 * visualization : lo pruebo cada que trato de visualizar las pruebas
 """
+import matplotlib.pyplot as plt
+import random
 
 import __init__
 from utils.geometryPrimitives import *
 from utils.randomDistributions import *
 from utils.scenarioSampling import *
+from testing_utilities import *
 
-import matplotlib.pyplot as plt
-import random
 
 #################################################################################################
 #################################### Testing utilities ##########################################
 #################################################################################################
-
-def randomMatrix( dim:int, density:float, topeInferior:int=1, topeSuperior:int=10 ) -> list[list[float]]:
-	"""
-	crea una matriz/grafo aleatoria bajo el modelo erdos-renyi
-
-	Parameters
-	----------
-	dim : el tamaño de la matriz/grafo
-	density : un numero entre [0,100] que representa el porcentaje de aristas a tomar
- 	topeInferior : el menor valor posible a asignar en el peso
- 	topeSuperior : el mayor valor posible a asignar en el peso
-
- 	Notes
- 	-----
- 	La matriz cumple que mat[i][i] = 0 para cualquier i valido
- 	La matriz cumple que mat[u][v] == 0 o topeInferior <= mat[u][v] <= topeSuperior
-	"""
-	mat = [ [ 0 for _ in range(dim) ] for _ in range(dim) ];
-	for row in range(dim):
-		for col in range(dim):
-			if ( random.random()*100 < density ):
-				mat[row][col] = random.uniform(topeInferior, topeSuperior);
-	# me aseguro que no hay autociclos
-	for ind in range(dim):
-		mat[ind][ind] = 0;
-	return mat;
 
 def displayPolygon( lst:list[Point], sh=False) -> None :
 	"""

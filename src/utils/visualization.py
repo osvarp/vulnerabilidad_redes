@@ -62,10 +62,7 @@ def readFile( name:str ) -> Graph:
 		act = f.readline().strip();
 	assert( dim!=-1 and links!=-1 );
 
-	mImpedanciaT0=[[0 for _ in range(dim)] for _ in range(dim)];
-	distanceCost =[[0 for _ in range(dim)] for _ in range(dim)];
-	mCapacity = [[1800 for _ in range(dim)] for _ in range(dim)]; # el 1800 solo es una medida estandar que puse
-
+	G = Graph( dim )
 
 	act = f.readline().split();
 	for _ in range(links):
@@ -74,16 +71,9 @@ def readFile( name:str ) -> Graph:
 		capacity,length,freeFlowTime,b,power,speed,toll,linkType=list(map(float,act[2:10]))
 		
 		initNode -= 1; termNode -= 1; # porque están indexados en 1 en el .tntp
-
-		mImpedanciaT0[initNode][termNode] = freeFlowTime
-		distanceCost[initNode][termNode] = length
-		mCapacity[initNode][termNode] = capacity;
+		G.add_dedge( initNode,termNode,t0=freeFlowTime,dist=length,cap=capacity )
 
 		act = f.readline().split()
-	G = Graph(dim)
-	G.t0 = mImpedanciaT0
-	G.dist = distanceCost
-	G.cap = mCapacity
 	return G
 
 def read_nodeTntp(fileName:str, dim:int, tope:float=1000) -> list[tuple[float]]:
@@ -131,7 +121,7 @@ def read_tripsTntp( fname:str ):
 		while ( act != None and ( len(act)<1 or act[0] != "<NUMBER" ) ):
 			act = ln()
 		dim:int=int(act[3]);
-		matrizOD = [[0 for _ in range(dim)] for _ in range(dim)]
+		listOD = []
 		while (act != None and (len(act)<1 or act[0] != "Origin" )  ):
 			act = ln()
 		while ( act != None ):
@@ -147,11 +137,11 @@ def read_tripsTntp( fname:str ):
 						else:
 							refin.append(cad[:-1])
 				for ind in range(0,len(refin),2):
-					matrizOD[node][int(refin[ind])-1] = float(refin[ind+1])
+					listOD.append( (node, int(refin[ind])-1, float(refin[ind+1]) ) );
 				act = ln()
 				while (act!=None and len(act) == 0):
 					act = ln()
-	return matrizOD
+	return listOD
 
 def read_flowTntp( fname:str, dim:int ):
 	with open(fname+"_flow.tntp","r") as f:

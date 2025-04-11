@@ -11,17 +11,15 @@ No he terminado de hacer el pyproject.toml
 Hace falta mirar una licencia.
 
 # Mejoras posibles para el codigo
+* Los metodos de visualizacion que existian ya no funcionan muy bien con el cambio de representacion del grafo
 *  En utils\visualization.py estoy usando dos librerias distintas para hacer la interfaz con excel. Debo quedarme con solo una porque eso esta raro.
-* Debo??, eventualmente????, generar una representacion de lista de aristas del grafo. Esto porque los grafos con los que trabajaremos casi siempre seran poco densos [E=O(n) porque usualmente seran grafos planares ]
 * ¿Hacer pruebas unitarias de lo que ocurre en utils\pathAlgorithms.py?
 * Me parece un poco extraño el funcionamiento del argumento 'obj' de 'dijkstra' en utils\pathAlgorithm.py
 * Agregar documentacion para flowModel\conjFrankWolfe.py, testing\convergence_testing.py, inputOutput.py
 * Lo de la carpeta caseGeneration/ todavia no esta bien documentado
 * Lo que me invente con utils\visualization.node_position puede generar situaciones extrañas si el mismo script se usa para testear varios grafos (con topologias distintas).
 * A ratos el algoritmo gravitacional en caseGeneration\gravitationalAlgo.py falla en la linea 32 por una division entre 0 (cuando las demandas estan muy estresados)
-* El test que hago en tests\convergence_testing.py para evaluar la validez de frank-wolfe ante grafos pseudo-aleatorios no me parece muy coherente
 * No hay un test para comparar el calculo del indice paralelo vs. iterativo
-* Ya no me parece adecuado tener el calculo del indice y el de los costes en model/networkCost_model.py
 * Tengo serias dudas sobre dejar los atributos de vuln.Data como publicos (no se como hacer que vuln.model pueda leerlos)
 * Inclui metodos para modificar las constantes usadas por el modelo, pero todavia no hay nada que las 'carge'
 * Repeti algunos asertos (_node_assert y _edge_assert) entre vuln.Data y vuln.Model

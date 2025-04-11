@@ -19,7 +19,8 @@ from scipy import optimize
 import __init__
 
 from model.frank_wolfe import *
-from model.numericalMethodsAndFunctions import *
+from model.functionsAndFormulas import *
+from model.numericalMethods import *
 from utils.network import Graph, Objective
 
 from model.conjFrankWolfe import *
@@ -48,9 +49,10 @@ def checkMinimizeMergeRandom( seed:int, iterations:int, dim : int, density:float
 	for it in range(iterations):
 		if ( updates ): print( "minimize merge progress: [%d/%d]"%(it+1,iterations), file=stderr );
 		G = randomGraph( dim, density );
-		mainFlow = randomCopy( G.t0 );
-		guessFlow = randomCopy( G.t0 );
-		preflow = randomCopy( G.t0 );
+		edim = len(G.edg)
+		mainFlow = randomList( edim );
+		guessFlow = randomList( edim );
+		preflow = randomList( edim );
 
 		gamma = minimizeMerge( mainFlow, guessFlow, preflow, G, epsilon );
 		poly = buildFirstDerivativePolynomial( mainFlow, guessFlow, preflow, G )
@@ -100,14 +102,13 @@ def calcIterativeZ( mainFlow:list[list[float]], guessFlow:list[list[float]], pre
 	 c := z''(gamma)
 	y z es la funcion de beckermann
 	"""
-	dim = len(mainFlow)
+	edim = len(mainFlow)
 	intFun,fun, derFun = 0, 0,0
-	for rowInd in range(dim):
-		for colInd in range(dim):
-			flowDelta = (guessFlow[rowInd][colInd]-mainFlow[rowInd][colInd]);
-			fun += evaluateBPR( mainFlow[rowInd][colInd]+gamma*flowDelta + preflow[rowInd][colInd], G.t0[rowInd][colInd], G.cap[rowInd][colInd],G.rt[rowInd][colInd] ) * flowDelta;
-			derFun += evaluateDerBPR( mainFlow[rowInd][colInd]+gamma*flowDelta + preflow[rowInd][colInd], G.t0[rowInd][colInd], G.cap[rowInd][colInd],G.rt[rowInd][colInd] ) * (flowDelta**2);
-			intFun += evaluateIntBPR( mainFlow[rowInd][colInd]+gamma*flowDelta + preflow[rowInd][colInd], G.t0[rowInd][colInd], G.cap[rowInd][colInd],G.rt[rowInd][colInd] )
+	for eind in range(edim):
+		flowDelta = (guessFlow[eind]-mainFlow[eind]);
+		fun += evaluateBPR( mainFlow[eind]+gamma*flowDelta + preflow[eind], G.t0[eind], G.cap[eind],G.rt[eind] ) * flowDelta;
+		derFun += evaluateDerBPR( mainFlow[eind]+gamma*flowDelta + preflow[eind], G.t0[eind], G.cap[eind],G.rt[eind] ) * (flowDelta**2);
+		intFun += evaluateIntBPR( mainFlow[eind]+gamma*flowDelta + preflow[eind], G.t0[eind], G.cap[eind],G.rt[eind] )
 	return intFun,fun,derFun
 
 def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, perPoly:int, matSz:int, density:float, updates:bool=False, doMax:bool=False ):
@@ -133,9 +134,10 @@ def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, p
 		if ( updates ): print( "progreso polinomios: [%d/%d]" % ( flowNum+1, iterations ), file=stderr )
 		# genero los datos aleatoriamente
 		G = randomGraph( matSz, density )
-		mainFlow = randomCopy( G.t0 )
-		guessFlow = randomCopy( G.t0 );
-		preflow = randomCopy( G.t0 );
+		edim = len(G.edg)
+		mainFlow = randomList( edim )
+		guessFlow = randomList( edim );
+		preflow = randomList( edim );
 
 		# construyo los polinomios
 		buildTime = time.time()

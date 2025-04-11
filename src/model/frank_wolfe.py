@@ -6,11 +6,12 @@ se realiza la implementacion de Frank-Wolfe con funciones BPR
 Aqui estan cosas como la implementacion de dijkstra
 """
 
-from model.numericalMethodsAndFunctions import evaluateBPR, minimizeMerge
+from model.numericalMethods import minimizeMerge
+from model.functionsAndFormulas import evaluateBPR
 from utils.pathAlgorithm import dijkstra
 from utils.network import Graph
 
-def minimizationOracle( costMatrix:list[list[float]], listOD:[tuple] ) -> list[float]:
+def minimizationOracle( G:Graph, costMatrix:list[list[float]], listOD:[tuple] ) -> list[float]:
 	"""
 	Retorna un flujo que minimiza el subproblema lineal de Frank-Wolfe
 
@@ -20,8 +21,8 @@ def minimizationOracle( costMatrix:list[list[float]], listOD:[tuple] ) -> list[f
 	listOD : una lista que contiene [(O1,D2,Demanda1),...,(Ok,Dk,Demandak)]. Nota: Para que la optimización de
 				los dijkstras funcione, esta debe estar ordenada de manera creciente en los O ( O(i) <= O(i+1) )
 	"""
-	dim = len(costMatrix);
-	flowMatrix = [[0 for _ in range(dim)] for _ in range(dim)];
+	dim:int = len(G.adj); edim:int = len(G.edg);
+	flowMatrix = [0 for _ in range(edim)];
 
 	def updateBatch( strt:int,end:int ) -> None:
 		"""
@@ -38,25 +39,29 @@ def minimizationOracle( costMatrix:list[list[float]], listOD:[tuple] ) -> list[f
 			obj.add( listOD[i][1] );
 
 		# encuentra el arbol de predecesores y su profundidad en el dijkstra
-		_,pi,depth = dijkstra( costMatrix, listOD[strt][0], obj );
+		_,pi,depth = dijkstra( G.adj, G.edg, costMatrix, listOD[strt][0], obj );
 
 		list_queue =[ [] for _ in range(max( depth )+1)];# una 'cola de prioridad' solo que en los enteros
 		vis = [ False for _ in range(dim) ]; # un vector de visitados para la 'cola de prioridad'
 		node_flow = [ 0 for _ in range(dim) ]; # el flujo acumulado del nodo v
 		# inicializa los elementos en el rango correspondiente
 		for i in range(strt,end):
-			list_queue[depth[listOD[i][1]]].append( listOD[i][1] );
-			node_flow[listOD[i][1]] = listOD[i][2];
-			vis[listOD[i][1]] = True;
+			D,demand = listOD[i][1],listOD[i][2]
+			list_queue[depth[D]].append( D );
+			node_flow[D] = demand;
+			vis[D] = True;
 		# recorre los nodos encontrados en orden descendiente de su profundidad
+
+		# notar que en el caso en el que i==0 podria fallar el unpacking de pi[act]
 		for i in range(max(depth), 0, -1 ):
 			for act in list_queue[i]:
-				flowMatrix[pi[act]][act] += node_flow[act]; # hemos encontrado el flujo de este arco
-				node_flow[pi[act]] += node_flow[act]; # hemos redirigido más flujo al nodo pi[act]
-				if ( pi[act] != None and not vis[pi[act]] ):
+				parent,eind = pi[act]
+				flowMatrix[eind] += node_flow[act]; # hemos encontrado el flujo de este arco
+				node_flow[parent] += node_flow[act]; # hemos redirigido más flujo al nodo parent
+				if ( not vis[parent] ):
 					# añadimos a la 'cola de prioridad' el nuevo nodo a visitar
-					vis[pi[act]] = True;
-					list_queue[depth[pi[act]]].append( pi[act] );
+					vis[parent] = True;
+					list_queue[depth[parent]].append( parent );
 	lst = 0; # lst representa el último elemento que actualizamos
 	for i in range(1,len(listOD)):
 		if ( listOD[i-1][0] != listOD[i][0] ):
@@ -66,35 +71,31 @@ def minimizationOracle( costMatrix:list[list[float]], listOD:[tuple] ) -> list[f
 		updateBatch( lst, len(listOD) );
 	return flowMatrix;
 	
-def getCostMatrix( G:Graph, flowMatrix:list[list[float]], preflow:list[list[float]]=None ) -> list[list[float]]:
+def getCostMatrix( G:Graph, flowMatrix:list[float], preflow:list[float]=None ) -> list[float]:
 	"""
 	Evalua las funciones BPR segun el flujo y T0.
 	"""
-	dim = len(G.t0);
-	if ( preflow == None ): preflow = [[0 for _ in range(dim)] for _ in range(dim)]
+	edim:int = len(G.edg)
+	if ( preflow == None ): preflow = [0 for _ in range(edim)];
 
-	costMatrix = [[ 0 for _ in range(dim)] for _ in range(dim) ];
-	for rowInd in range(dim):
-		for colInd in range(dim):
-			if ( G.t0[rowInd][colInd] == 0 ): continue;
-			totalFlow = flowMatrix[rowInd][colInd] + preflow[rowInd][colInd];
-			costMatrix[rowInd][colInd] = evaluateBPR( totalFlow, G.t0[rowInd][colInd], G.cap[rowInd][colInd], G.rt[rowInd][colInd] );
+	costMatrix = [ 0 for _ in range(edim)];
+	for eind in range(edim):
+		totalFlow = flowMatrix[eind] + preflow[eind];
+		costMatrix[eind] = evaluateBPR( totalFlow, G.t0[eind], G.cap[eind], G.rt[eind] );
 	return costMatrix;
 
-def calcGap( costMatrix:list[list[float]], flowMatrix:list[list[float]], guessMatrix:list[list[float]] ) -> float :
+def calcGap( costMatrix:list[float], flowMatrix:list[float], guessMatrix:list[float] ) -> float :
 	"""
 	Calculo la relative gap del sistema. Este criterio fue recomendado en:
 	https://www.aequilibrae.com/python/latest/modeling_with_aequilibrae/static_traffic_assignment/multi_class_equilibrium.html
 	"""
-	dim:int = len(costMatrix);
 	fullCost:float=0; aonCost:float = 0;
-	for u in range(dim):
-		for v in range(dim):
-			fullCost += costMatrix[u][v]*flowMatrix[u][v]
-			aonCost += costMatrix[u][v]*guessMatrix[u][v]
+	for eind in range(len(flowMatrix)):
+		fullCost += costMatrix[eind]*flowMatrix[eind]
+		aonCost += costMatrix[eind]*guessMatrix[eind]
 	return 0 if fullCost == 0 else abs(fullCost-aonCost)/fullCost;
 
-def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[list[float]]=None, epsilon:float=1e-6, maxIter:int=float("inf"), testing:bool=False ):
+def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[float]=None, epsilon:float=1e-6, maxIter:int=float("inf"), testing:bool=False ):
 	"""
 	Aplica el algoritmo Frank-Wolfe para hallar el equilibrio de usuario (UE) segun funciones BPR
 	para el calcular el costo en los arcos.
@@ -122,12 +123,12 @@ def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[list[float]]=None, ep
 	-----
 		* Si mImpedanciaT0[u][v] = 0, se asume que el arco no existe
 	"""
-	dim = len(G.t0);
-	if ( preflow == None ): preflow = [[0 for _ in range(dim)] for _ in range(dim)]
+	edim = len(G.edg);
+	if ( preflow == None ): preflow = [0 for _ in range(edim)];
 
 	# hago la primera asignación de flujo
-	firstCostMatrix = getCostMatrix( G, [[0 for _ in range(dim)] for _ in range(dim)], preflow );
-	flowMatrix = minimizationOracle( firstCostMatrix , listOD );
+	firstCostMatrix = getCostMatrix( G, [0 for _ in range(edim)], preflow );
+	flowMatrix = minimizationOracle( G, firstCostMatrix , listOD );
 	
 	relative_gap = float("inf")
 	gamma = float("inf") # es importante añadirlo a las condiciones, pues cuando gamma==0, el flujo no vuelve a cambiar
@@ -135,15 +136,14 @@ def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[list[float]]=None, ep
 	while ( not epsilon >= relative_gap and gamma > 0 and counter < maxIter ):
 		# resuelvo el subproblema lineal de minimizacion
 		costMatrix = getCostMatrix(G,flowMatrix,preflow)
-		guessMatrix = minimizationOracle( costMatrix, listOD );
+		guessMatrix = minimizationOracle( G, costMatrix, listOD );
 
 		# encuentro el gamma optimo
 		gamma = minimizeMerge( flowMatrix, guessMatrix, preflow, G, epsilon**2, maxIter );
 
 		# Calculo el nuevo flujo resultado de xq + gamma*(pq-xq) donde pq es el flujo auxiliar
-		for rowInd in range(dim):
-			for colInd in range(dim):
-				flowMatrix[rowInd][colInd] = flowMatrix[rowInd][colInd]+gamma*(guessMatrix[rowInd][colInd]-flowMatrix[rowInd][colInd]);
+		for eind in range(edim):
+			flowMatrix[eind] = flowMatrix[eind]+gamma*(guessMatrix[eind]-flowMatrix[eind]);
 
 		# calculo el costo total para evaluar la convergencia
 		relative_gap = calcGap( costMatrix, flowMatrix, guessMatrix );
@@ -151,31 +151,3 @@ def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[list[float]]=None, ep
 	# para retornar 'counter' en caso de que se pida
 	res = flowMatrix if not testing else (flowMatrix,counter);
 	return res;
-
-def main():
-	MImpedanciaT0 = [
-	[0,2,0,2,3,0,0,0,0],
-	[2,0,2,0,1,0,0,0,0],
-	[0,2,0,0,0,2,0,0,0],
-	[2,0,0,0,1,0,3,0,0],
-	[3,1,0,1,0,2,0,2,2],
-	[0,0,2,0,2,0,0,0,1],
-	[0,0,0,3,0,0,0,4,0],
-	[0,0,0,0,2,0,4,0,1],
-	[0,0,0,0,2,1,0,1,0]];
-	"""MImpedanciaT0=[
-	[0,1,2,3,0],
-	[1,0,0,0,1],
-	[2,0,0,0,2],
-	[3,0,0,0,3],
-	[0,1,2,3,0]
-	]"""
-	dim = len(MImpedanciaT0)
-	mCapacidad = [[15 for _ in range(dim)] for _ in range(dim)]
-	res = frank_wolfe(MImpedanciaT0, mCapacidad, [(0,8,10)], epsilon=1e-6)
-	print(res);
-	cst=getCostMatrix(MImpedanciaT0, mCapacidad, res);
-	print(cst);
-
-if __name__ == '__main__':
-	main()

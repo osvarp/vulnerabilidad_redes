@@ -7,7 +7,15 @@ Para generar algunos casos pseudo-aleatorios sencillos y hacer mis pruebas
 import random
 
 import __init__
+from model.functionsAndFormulas import evaluateIntBPR
 from utils.network import Graph
+
+def objectiveFunctionVal( flow:list[list[float]],G:Graph ) -> float:
+	edim:int = len(G.edg)
+	res:float =0;
+	for eind in range(edim):
+		res += evaluateIntBPR( flow[eind], G.t0[eind], G.cap[eind], G.rt[eind] )
+	return res;
 
 # testing utilities
 meinInf=1;meinTope =10;
@@ -37,13 +45,13 @@ def randomMatrix( dim:int, density:float, topeInferior:int=meinInf, topeSuperior
 		mat[ind][ind] = 0;
 	return mat;
 
-def randomCopy( mat:list[list[float]], lower:float=meinInf,upper:float=meinTope ) -> list[list[float]]:
+def randomList( dim:int, lower:float=meinInf,upper:float=meinTope ) -> list[list[float]]:
 	"""
-	Hago una matriz en donde los elementos no-nulos de mat tienen valores flotantes distintos.
+	Hago una lista con elementos pseudoaleatorios en [lower,upper]
 
 	Parameters
 	----------
-	mat : la matriz de referencia para hacer la 'copia aleatoria'
+	dim : el tamaño de la matriz
 	lower : el tope inferior para generar los numeros
 	upper : el tope superior para generar los numeros
 
@@ -51,17 +59,15 @@ def randomCopy( mat:list[list[float]], lower:float=meinInf,upper:float=meinTope 
 	-----
 		* Los números son generados sobre el rango [lower,upper] segun una distribucion uniforme
 	"""
-	res = [[0 for _ in range(len(mat))] for _ in range(len(mat))];
-	for i in range(len(mat)):
-		for j in range(len(mat)):
-			if ( mat[i][j] > 0 ):
-				res[i][j] = random.uniform( lower, upper );
+	res = [random.uniform( lower, upper ) for _ in range(dim)]
 	return res;
 
 def randomGraph( dim:int, density:float, lower:float=meinInf, upper:float=meinTope ) -> Graph:
 	G = Graph( dim )
-	G.t0 = randomMatrix( dim, density, topeInferior=lower, topeSuperior=upper )
-	G.rt = randomCopy( G.t0, lower=lower, upper=upper )
-	G.dist =randomCopy( G.t0, lower=lower, upper=upper )
-	G.cap = randomCopy( G.t0, lower=lower, upper=upper )
+	adj_mat = randomMatrix( dim, density, topeInferior=lower, topeSuperior=upper )
+	for i in range(dim):
+		for j in range(dim):
+			if ( adj_mat[i][j] > 0 ):
+				G.add_dedge( i,j, t0=adj_mat[i][j],dist=random.uniform(lower, upper),
+				rt=random.uniform(lower, upper), cap=random.uniform(lower, upper) )
 	return G;

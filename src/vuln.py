@@ -5,7 +5,8 @@ API
 """
 from utils.network import Graph, Objective
 from utils.visualization import read_nodeTntp, readFile as read_netTntp, read_tripsTntp
-from model.networkCost_model import costoTotalScenario, scenario_index
+from model.networkIndex_model import scenario_index
+from model.networkCost_model import costoTotalSistema
 class Data:
 	""" This class englobes all the system data required by the model.
 	It includes data related to the Graph, the product Demand and the systems preDemand.
@@ -19,6 +20,9 @@ class Data:
 		:param size: indicates the number of nodes of the road system
 		:type size: int, optional
 		"""
+		self._to_eind:dict[tuple[int,int],int] = {}; #para hallar rapido el indice de la arista en G
+		self._to_tind:dict[tuple[int,int],int] = {}; #para hallar rapido el indice del par OD de la strategia
+		self._to_pind:dict[tuple[int,int],int] = {}; #para hallar rapido el indice del par OD de la precarga
 		self.G = Graph( size );
 		self.Obj = Objective( size );
 		self.nodePosition = []
@@ -42,7 +46,8 @@ class Data:
 		"""
 		self._node_assert( u );
 		self._node_assert( v );
-
+	def _prevAddition_assert( struct:dict[tuple[int,int],int], u:int, v:int, str_name:str="dict" ):
+		assert (u,v) in struct, "Error: %s -> (%d,%d) isn't in the data." %(str_name,u,v)
 	################################# .tntp interfaces ####################################
 	def read_netTntp( self, filename:str ):
 		""" Reads from a  *_net.tntp file and saves all the graph data relevant to this library.
@@ -102,10 +107,8 @@ class Data:
 		"""
 		self._edge_assert( u, v );
 		assert ( cap != 0 ), "The capacity of the edge can't be 0.";
-		self.G.t0[u][v] = t0
-		self.G.dist[u][v] = dist
-		self.G.cap[u][v] = cap
-		self.G.rt[u][v] = rt
+		self._to_eind[u,v] = len(self.G.edg)
+		self.G.add_dedge( u, v, t0=t0,dist=dist,cap=cap,rt=rt )
 	def add_edge( self, u:int, v:int, t0:float = 1, dist:float = 1, cap:float = 1800, rt:float = 0 ):
 		"""Adds undirected edge (u,v) and all information related to it.
 		It adds the edge in both the u->v direction and the v->u direction.
@@ -139,7 +142,9 @@ class Data:
 		:type t0: float
 		"""
 		self._edge_assert( u,v )
-		self.G.t0[u][v] = t0;
+		Data._prevAddition_assert( self._to_eind, u, v, "edge/route")
+		eind = self._to_eind[u,v]
+		self.G.t0[eind] = t0;
 	def upd_t0( self, u:int, v:int, t0:float ):
 		""" Updates the free-flow time (t0) of the undirected edge (u,v).
 		This function assumes the (u,v) edge is already added. However, in this version (0.0.1) 
@@ -167,7 +172,9 @@ class Data:
 		:type dist: float, optional
 		"""
 		self._edge_assert( u,v )
-		self.G.dist[u][v] = dist;
+		Data._prevAddition_assert( self._to_eind, u, v, "edge/route")
+		eind = self._to_eind[u,v]
+		self.G.dist[eind] = dist;
 	def upd_dist( self, u:int, v:int, dist:float ):
 		""" Updates the distance (dist) of the undirected edge (u,v).
 		This function assumes the (u,v) edge is already added. However, in this version (0.0.1) 
@@ -195,8 +202,10 @@ class Data:
 		:type cap: float, optional
 		"""
 		self._edge_assert( u,v )
+		Data._prevAddition_assert( self._to_eind, u, v, "edge/route")
 		assert ( cap != 0 ), "The capacity of the edge can't be 0.";
-		self.G.cap[u][v] = cap;
+		eind = self._to_eind[u,v]
+		self.G.cap[eind] = cap;
 	def upd_cap( self, u:int, v:int, cap:float ):
 		""" Updates the capacity (vehicles/time) of the undirected edge (u,v).
 		This function assumes the (u,v) edge is already added. However, in this version (0.0.1) 
@@ -224,8 +233,10 @@ class Data:
 		:type rt: float, optional
 		"""
 		self._edge_assert( u,v )
-		self.G.rt[u][v] = rt;
-	def upd_t0( self, u:int, v:int, rt:float ):
+		Data._prevAddition_assert( self._to_eind, u, v, "edge/route")
+		eind = self._to_eind[u,v]
+		self.G.rt[eind] = rt;
+	def upd_rt( self, u:int, v:int, rt:float ):
 		""" Updates the rehabilitation time (rt) of the undirected edge (u,v).
 		This function assumes the (u,v) edge is already added. However, in this version (0.0.1) 
 			that's not important.
@@ -240,8 +251,9 @@ class Data:
 		self.updd_rt( u, v, rt )
 		self.updd_rt( v, u, rt )
 	# Objective
-	def add_trip( self, u:int, v:int, dem:float=0, delay:float=0, predem:float=0 ):
-		""" Adds a trip going from node u to node v (u~>v).
+	def add_trip( self, u:int, v:int, dem:float=0, delay:float=0 ):
+		""" Adds a trip going from node u to node v (u~>v). This data models
+				the distribution strategy.
 
 		:param u: The starting vertex.
 		:type u: int, [0,graph_size)
@@ -251,13 +263,26 @@ class Data:
 		:type dem: float, optional
 		:param delay: The delay on the distribution strategy for the trip u~>v.
 		:type delay: float, optional
+		"""
+		self._edge_assert( u, v )
+		self._to_tind[u,v] = len(self.Obj.dem)
+		self.Obj.add_trip( u, v, demand=dem,delay=delay)	
+	def add_pretrip( self, u:int,v:int,predem:float ):
+		"""
+		Adds a pretrip going from node u to node v (u~>v). It's understood as
+			the vehicles already using the network.
+
+
+		:param u: The starting vertex.
+		:type u: int, [0,graph_size)
+		:param v: The ending vertex.
+		:type u: int, [0,graph_size)
 		:param predem: The vehicles on the system predemand on the trip u~>v.
 		:type predem: float, optional
 		"""
-		self._edge_assert( u, v )
-		self.Obj.dem[u][v] = dem
-		self.Obj.delay[u][v] = delay
-		self.Obj.predem[u][v] = predem
+		self._edge_assert( u, v );
+		self._to_pind[u,v] = len(self.Obj.predem)
+		self.Obj.add_pretrip( u, v, predem )
 	def upd_dem( self, u:int, v:int, dem:float ):
 		""" Updates the product demand (dem) of the trip from node u to node v (u~>v).
 		This function assumes the (u~>v) trip is already added. However, in this version (0.0.1) 
@@ -271,7 +296,9 @@ class Data:
 		:type dem: float, optional
 		"""
 		self._edge_assert( u, v );
-		self.Obj.dem[u][v] = dem;
+		Data._prevAddition_assert( self._to_tind, u, v, "trip")
+		tind = self._to_tind[u,v]
+		self.Obj.dem[tind] = ( self.Obj.dem[tind][0], self.Obj.dem[tind][1], dem, self.Obj.dem[tind][3] );
 	def upd_delay( self, u:int, v:int, delay:float ):
 		""" Updates the delay of the trip from node u to node v (u~>v).
 		This function assumes the (u~>v) trip is already added. However, in this version (0.0.1) 
@@ -285,7 +312,9 @@ class Data:
 		:type delay: float, optional
 		"""
 		self._edge_assert( u, v );
-		self.Obj.delay[u][v] = delay;
+		Data._prevAddition_assert( self._to_tind, u, v, "trip")
+		tind = self._to_tind[u,v]
+		self.Obj.dem[tind] = ( self.Obj.dem[tind][0], self.Obj.dem[tind][1], self.Obj.dem[tind][2], delay );
 	def upd_predem( self, u:int, v:int, predem:float ):
 		""" Updates the vehicle pre-demand of the system on the trip from node u to node v (u~>v).
 		This function assumes the (u~>v) trip is already added. However, in this version (0.0.1) 
@@ -299,7 +328,9 @@ class Data:
 		:type predem: float, optional
 		"""
 		self._edge_assert( u, v );
-		self.Obj.predem[u][v] = predem;
+		Data._prevAddition_assert( self._to_tind, u, v, "pretrip")
+		pind = self._to_pind[u,v]
+		self.Obj.predem[pind] = ( self.Obj.predem[pind][0], self.Obj.predem[pind][1], predem);		
 	# node position
 	def upd_position( self, nd:int, x:float, y:float ):
 		""" Updates the position of the node.
@@ -326,6 +357,7 @@ class Model():
 		* Constants from model.networkCost_model and model.numericalMethodsAndFunctions
 			are currently unused
 		* Some of the model.networkCost_model constants are'nt yet translated
+		* the stuff on model.allCombinations has no interface yet
 	"""
 	def __init__( self, system_data:Data ):
 		""" Constructor method
@@ -434,8 +466,8 @@ class Model():
 		:return: A dictionary that maps the cost tag {'transp'->,'logi'->,'priv'->) to it's value.
 		:rtype: dict[str,float]
 		"""
-		raw_val = costoTotalScenario( scenario, self._sdata.Obj, self._sdata.G, maxIter=self._maxIter, 
-							epsilon=self._epsilon, algorithm=self._algorithm );
+		raw_val = costoTotalSistema( self._sdata.G.edg_subgraph(set(scenario)), self._sdata.Obj, maxIter=self._maxIter, 
+							epsilon=self._epsilon, algorithm=self._algorithm, allData=True );
 		if ( self._allData ):
 			val = Model._filter_costType( raw_val )
 		else:
