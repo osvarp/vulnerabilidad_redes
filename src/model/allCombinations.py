@@ -10,7 +10,7 @@ from itertools import combinations
 from model.networkIndex_model import scenario_index
 from utils.network import Graph, Objective
 
-def vulnerabilityAllCombination( G:Graph, obj:Objective, cantArcos:int, maxIter:int=float('inf'),epsilon:float=1e-6,allData:bool=False,algorithm="CFW",toIndex:set[str]={"priv","logi"},paral:bool=True ):
+def vulnerability_allCombination( G:Graph, obj:Objective, cantArcos:int, maxIter:int=float('inf'),epsilon:float=1e-6,allData:bool=False,algorithm="CFW",toIndex:set[str]={"priv","logi"},paral:bool=True ):
 	"""
 	Calcula el indice para todas las combinaciones de 'canArcos' aristas del grafo.
 
@@ -38,7 +38,7 @@ def vulnerabilityAllCombination( G:Graph, obj:Objective, cantArcos:int, maxIter:
 
 	dat = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData, toIndex=toIndex, algorithm=algorithm,paral=paral );
 	return dat;
-def operationalAllCombination( G:Graph, obj:Objective, scenario:list[tuple], cantArcos:int, maxIter:int=float('inf'),epsilon:float=1e-6,allData:bool=False,algorithm="CFW",toIndex:set[str]={"priv","logi"},paral:bool=True ):
+def operational_allCombination( G:Graph, obj:Objective, scenario:list[tuple], cantArcos:int, maxIter:int=float('inf'),epsilon:float=1e-6,allData:bool=False,algorithm="CFW",toIndex:set[str]={"priv","logi"},paral:bool=True ):
 	"""
 	Parameters
 	----------

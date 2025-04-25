@@ -113,4 +113,5 @@ def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),
 
 		dat.append((scen,carga))
 	obj.dem = demCopy;
+	dat.sort( key = lambda act: -act[1][0] ) # para que los de ordenaditos
 	return dat;

@@ -10,15 +10,16 @@ Realiza la salida con:
 	* con excel
 	* A un dibujo del grafo con openPyvis
 """
-from utils.network import Graph
+from sys import stdin
+import math
 
 # para manejar distintos tipos de output
 from pyvis.network import Network
+
 import xlsxwriter #para excel
 import openpyxl # para escribir en excel
 
-from sys import stdin
-import math
+from utils.network import Graph, Objective
 
 def convertPathString( raw_pth:list[tuple[int,int]] ) -> str :
 	"""
@@ -38,10 +39,8 @@ def convertPathString( raw_pth:list[tuple[int,int]] ) -> str :
 	return str_pth;
 
 #########################################################################################################
-######################################### on standard input #############################################
+########################################## on .tntp files ###############################################
 #########################################################################################################
-
-## .tntp
 
 def readFile( name:str ) -> Graph:
 	"""
@@ -154,7 +153,9 @@ def read_flowTntp( fname:str, dim:int ):
 			act = ln()
 	return flow
 
-### stdin
+#########################################################################################################
+######################################### on standard input #############################################
+#########################################################################################################
 
 def myGetLine():
 	"""
@@ -206,35 +207,9 @@ def readDisperseOD( dim:int ) -> list[list[float]] :
 		matrizOD[O][D] = Demanda;
 	return matrizOD;
 
-### stdout
-
-def stdoutDatOutput2( dat:list[tuple] ) -> None:
-	"""
-	Imprime a stdout los indices/valores con sus respectivos escenearios
-	dat:[
-		( aristas irrumpidas,  indice/valor asociado )
-	]
-	"""
-	def printAValue(value):
-		if ( value == float("inf") ):
-			print( " Inf",end="" );
-		elif ( math.isnan( value ) ):
-			print( " NaN",end="" );
-		else:
-			print( " %f" %( value ),end="" );
-	print("scenario _ index",end="")
-	if (type(dat[0][1])==tuple): print( "_ socialCost _ transportCost _ logisticCost _ privationCost ",end="" )
-	print()
-	for pth, value in dat:
-		print( convertPathString( pth ), end="" );
-		if ( type(value) == tuple ):
-			for act in value:
-				printAValue( act )
-		else:
-			printAValue(value)
-		print()
-		
-	print();
+#########################################################################################################
+######################################## on standard output #############################################
+#########################################################################################################
 
 def stdoutDatOutput( dat:list[tuple] ) -> None:
 	"""
@@ -250,6 +225,32 @@ def stdoutDatOutput( dat:list[tuple] ) -> None:
 	else:
 		myfun = lambda act: "%.8f"%(act) if type(act)==float else convertPathString(act)
 		printTable([("Scenario",15),("Index",20)], dat, title="Resultados modelo",fun=myfun)
+
+def stdoutOutput( raw_dat:list[tuple[list[tuple],dict[str,float]]] ) -> None:
+	"""
+	Esta funcion esta hecha para imprimir a stdout segun el formato de vuln.py
+	"""
+	key =       ["index","    transp",         "logi",         "priv"]
+	prettyStr = ["Index","Transport Cost","Logistic Cost","Privation Cost"]
+
+	mxScen = len("Scenario")+2;
+
+	data = []
+	for i in range(len(raw_dat)):
+		raw_scen, vals = raw_dat[i];
+		scen = convertPathString(raw_scen)
+		mxScen = max( mxScen, len(scen) );
+
+		act_rw = [scen]
+		for j in range(len(key)):
+			if ( key[j] in vals ):
+				act_rw.append("%.8f"%(vals[key[j]]))
+		data.append(act_rw)
+	metaData = [("Scenario",mxScen)]
+	for j in range(len(key)):
+		if ( key[j] in raw_dat[0][1] ):
+			metaData.append( (prettyStr[j],20) )
+	printTable(metaData,data,title="Model results");
 
 def printTable( metaData:list[tuple], data:list[tuple], numerated:bool=False, title:str="", fun=lambda c:c.__str__() ) -> None:
 	"""
@@ -406,36 +407,34 @@ def writeTable( fileName:str, dat:list[list[str]], strt:tuple[int,int],sheetName
 #########################################################################################################
 ############################################ on pyvis ###################################################
 #########################################################################################################
-def displayFromMat( dataMat:list[list[float]], matrizOD:list[list[float]], G=None, filePrefix="-_-" ):
-	dim = len(dataMat)
-	dat = []
-	for i in range(len(dataMat)):
-		for j in range(len(dataMat)):
-			if ( dataMat[i][j]!=0 or ( G!=None and G[i][j] != 0 ) ):
-				dat.append(([(i,j)],dataMat[i][j]))
-	displayFromDat( dat, matrizOD, dim, filePrefix=filePrefix)
 
-node_position:list[tuple[float]]=[]
-def update_nodePosition( nd:list[tuple[float]] ) -> None:
-	global node_position
-	node_position=nd;
-def displayFromDat( dat:list[tuple], matrizOD:list[list[float]], dim:int, ind:int=0, filePrefix:str="outFiles\\tmpFile", openPyvis:bool=True ):
+def displayPyvis( raw_data:list[tuple[list[tuple],dict[str,float]]], G:Graph, Obj:Objective, node_position:list[tuple]=[], displayElement:str='index', fileName:str="pyvisFile.html", openPyvis:bool=False ):
 	"""
-	Muestra en pyvis el grafo. Asume que cada escenario en 'dat' es unicamente de una arista.
+	Shows the costs in a 2D render using pyvis. This function assumes all scenarios are
+		1 - edged ones.
 
-	documentacion pyvis:
+	pyvis docs:
 	https://readthedocs.org/projects/pyvis/downloads/pdf/latest/
-
-	Nota: 'node_position' puede estar fallando si le metemos algo malo
+	
+	Parameters
+	----------
+	raw_data: A list with [Scenario,key -> value] where key is 'index','transp','logi' or 'priv'
+	G  : a Graph
+	Obj : the objectives of the graph
+	node_position : [(x_1,y_1),...(x_n,y_n)] where (x_i,y_i) specifies the coordinates of
+						the ith node of the graph
+	displayElement: a value of {'index','transp','logi','priv'} that specifies the element
+						appearing on the edges
+	fileName : specifies the .html file that pyvis will create for the render.
+	openPyvis: True if it's wanted to popup the pyvis render as soon as its finished.
 	"""
-	global node_position
-	net = Network(height='600px', width='100%', directed=True)
+	dim:int = len(G.adj)
+	net = Network(height='600px', width='100%', directed=True) # clase de pyvis
 	inDemand = [0 for _ in range(dim)]
 	outDemand = [ 0 for _ in range(dim)];
-	for i in range(dim):
-		for j in range(dim):
-			inDemand[j] += matrizOD[i][j]
-			outDemand[i] += matrizOD[i][j]
+	for O,D,am,_ in Obj.dem:
+		inDemand[D] += am
+		outDemand[O] += am
 
 	# agrego los nodos
 	for act in range(dim):
@@ -450,26 +449,26 @@ def displayFromDat( dat:list[tuple], matrizOD:list[list[float]], dim:int, ind:in
 			net.add_node(act,shape="circle", label=str(act+1) , title=str(myVal), color=myCol,x=node_position[act][0],y=node_position[act][1],physics=False );
 		else:
 			net.add_node(act,shape="circle", label=str(act+1) , title=str(myVal), color=myCol );
-	# encuentro los limites
-	maxi = 0
-	for edge, val in dat:
-		if ( type(val) == tuple ): val = val[0];
-
-		maxi = max( maxi, val )
-	dat.sort(key=lambda pt: pt[1] )
+	data = [ (act[0],act[1][displayElement]) for act in raw_data]
+	data.sort(key=lambda x: -x[1])
+	maxi = data[0][1] # para normalizar el valor del peso de las aristas
 	used = set()
 	# añado las aristas
-	for edge, val in dat:
-		if ( edge == () or (val<=0 and (edge[0][1],edge[0][0]) in used) ): continue; # caso allData, escenario vacio
-		if ( type(val) == tuple ): val = val[0]; # caso allData
+	for edge, val in data:
+		if ( edge == () or (val<=0 and (edge[0][1],edge[0][0]) in used) ): continue; # caso escenario vacio - base
 		u,v = edge[0]
 		wg = val/maxi*10 if (maxi>0) else 0;
 		used.add(edge[0])
 		net.add_edge( u, v, color="red" if val > 0 else "black", label="%.2f"%(val) if val > 0 else "", title=val, width=wg )#,value=val );
+	for u in range(dim):
+		for e in G.adj[u]:
+			v = G.edg[e];
+			if ( (u,v) in used or (v,u) in used ): continue;
+			used.add((u,v))
+			net.add_edge(u,v,color="grey")
 	#net.show_buttons(filter_=['physics'])
-	file_name = filePrefix+str(ind)+".html";
 	net.toggle_physics( len(node_position)!=dim )
 	if ( openPyvis ):
-		net.show(file_name,notebook=False);
+		net.show(fileName,notebook=False);
 	else:
-		net.write_html( file_name,notebook=False,local=True )
+		net.write_html( fileName,notebook=False,local=True )

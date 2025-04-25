@@ -11,23 +11,21 @@ No he terminado de hacer el pyproject.toml
 Hace falta mirar una licencia.
 
 # Mejoras posibles para el codigo
-* Los metodos de visualizacion que existian ya no funcionan muy bien con el cambio de representacion del grafo
+* Los metodos de visualizacion que existian ya no funcionan muy bien con el cambio de representacion del grafo (ahora nomas falta lo de excel)
 *  En utils\visualization.py estoy usando dos librerias distintas para hacer la interfaz con excel. Debo quedarme con solo una porque eso esta raro.
 * ¿Hacer pruebas unitarias de lo que ocurre en utils\pathAlgorithms.py?
 * Me parece un poco extraño el funcionamiento del argumento 'obj' de 'dijkstra' en utils\pathAlgorithm.py
 * Agregar documentacion para flowModel\conjFrankWolfe.py, testing\convergence_testing.py, inputOutput.py
 * Lo de la carpeta caseGeneration/ todavia no esta bien documentado
-* Lo que me invente con utils\visualization.node_position puede generar situaciones extrañas si el mismo script se usa para testear varios grafos (con topologias distintas).
 * A ratos el algoritmo gravitacional en caseGeneration\gravitationalAlgo.py falla en la linea 32 por una division entre 0 (cuando las demandas estan muy estresados)
 * No hay un test para comparar el calculo del indice paralelo vs. iterativo
 * Tengo serias dudas sobre dejar los atributos de vuln.Data como publicos (no se como hacer que vuln.model pueda leerlos)
 * Inclui metodos para modificar las constantes usadas por el modelo, pero todavia no hay nada que las 'carge'
 * Repeti algunos asertos (_node_assert y _edge_assert) entre vuln.Data y vuln.Model
-* Me falta incluir la interfaz para casos en donde no se quiera especificar los escenarios (donde los generamos todos)
 * No se como incluir (o si incluir) los metodos de visualizacion (pyvis, stdout, excel) para la API
 * Hay constantes en vuln.Model que no estan traducidas al ingles
 * No he probado nada de lo que esta en vuln.py
-* Deberia separar los metdos para leer tntps de visualization ?????????
+* Deberia separar los metdos para leer tntps de visualization ?
 
 # Dependencias
 

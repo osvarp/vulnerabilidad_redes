@@ -7,6 +7,7 @@ from utils.network import Graph, Objective
 from utils.visualization import read_nodeTntp, readFile as read_netTntp, read_tripsTntp
 from model.networkIndex_model import scenario_index
 from model.networkCost_model import costoTotalSistema
+import model.allCombinations as allComb
 class Data:
 	""" This class englobes all the system data required by the model.
 	It includes data related to the Graph, the product Demand and the systems preDemand.
@@ -24,7 +25,7 @@ class Data:
 		self._to_tind:dict[tuple[int,int],int] = {}; #para hallar rapido el indice del par OD de la strategia
 		self._to_pind:dict[tuple[int,int],int] = {}; #para hallar rapido el indice del par OD de la precarga
 		self.G = Graph( size );
-		self.Obj = Objective( size );
+		self.Obj = Objective();
 		self.nodePosition = []
 
 	############################### utilities and asserts ###########################
@@ -50,17 +51,26 @@ class Data:
 		assert (u,v) in struct, "Error: %s -> (%d,%d) isn't in the data." %(str_name,u,v)
 	################################# .tntp interfaces ####################################
 	def read_netTntp( self, filename:str ):
-		""" Reads from a  *_net.tntp file and saves all the graph data relevant to this library.
-		This method leaves untouched the rehabilitation (rt) time of the edges.
+		"""
+		Reads from a  *_net.tntp file and saves all the graph data relevant to this library.
+			This method will 'erase' all previous data loaded into the graph.
+		This method leaves as 0 the rehabilitation (rt) time of the edges.
 
 		:param filename: The route to the _net.tntp file
 		:type filename: str
 		"""
 		rt = self.G.rt;
 		self.G = read_netTntp( filename )
-		self.G.rt = rt;
+
+		self._to_eind= {} # update to_eind
+		for u in range(len(self.G.adj)):
+			for e in self.G.adj[u]:
+				v = self.G.edg[e]
+				self._to_eind[u,v] = e
 	def read_tripsTntp( self, filename:str, demand:bool=True ):
-		""" Reads from a *_trips.tntp file and saves it as the product demand or systems predemand.
+		"""
+		Reads from a *_trips.tntp file and saves it as the product demand or systems predemand.
+			It overwrites all data previously added.
 		
 		:param filename: The route to the _trips.tntp file.
 		:type filename: str
@@ -70,9 +80,15 @@ class Data:
 		"""
 		dem = read_tripsTntp( filename )
 		if ( demand ):
-			self.Obj.dem = dem 
+			self.Obj.dem = [(act[0],act[1],act[2],0) for act in dem ]
+			self._to_tind = {}
+			for i in range(len(self.Obj.dem)):
+				self._to_tind[self.Obj.dem[i][0],self.Obj.dem[i][1]] = i
 		else:
 			self.Obj.predem=dem;
+			self._to_pind = {}
+			for i in range(len(self.Obj.dem)):
+				self._to_pind[self.Obj.predem[i][0],self.Obj.predem[i][1]] = i
 	def read_nodeTntp( self, filename:str, limit:float=1000 ):
 		""" Reads from a *_node.tntp file and saves it.
 		This information is'nt used on the model, only on certain outputs (the pyvis one).
@@ -359,19 +375,34 @@ class Model():
 		* Some of the model.networkCost_model constants are'nt yet translated
 		* the stuff on model.allCombinations has no interface yet
 	"""
-	def __init__( self, system_data:Data ):
+	def __init__( self, system_data:Data, algorithm:str="CFW",maxIter:int=float("inf") ,epsilon:float=1e-6,paralel:bool=True, costTypes:set[str] = {"transp","logi","priv"}, allData:bool=False):
 		""" Constructor method
 
 		:param system_data: Has all the information on the graph and objectives.
 		:type system_data: Data
+		:param algorithm: Specifies the algorithm used to solve User Equilibrium(UE)
+		:type algorithm: str, An element of {"CFW","FW","min-dist"}
+		:param maxIter: Specifies the amount of iterations of the methods
+							that depend on convergence.
+		:type maxIter: int
+		:param epsilon: Specifies the accuracy of the methods that require convergence
+		:type epsilon: float
+		:param paralel: Specifies if it's wanted to run in paralel the systems cost
+							calculations.
+		:type paralel: bool
+		:param costTypes: Specifies the cost types that are to be used for the index
+							calculation.
+		:type costTypes: set[str] subset of {"transp","logi","priv"}
+		:param allData: True if it's wanted for the model to output all calculated costs
+		:type allData: bool
 		"""
 		self._sdata:Data = system_data
-		self._algorithm:str = "CFW"
-		self._maxIter:int = float("inf")
-		self._epsilon:float = 1e-6
-		self._paralel:bool = True
-		self._costTypes:set[str] = {"transp","logi","priv"}
-		self._allData:bool = False
+		self._algorithm:str = algorithm
+		self._maxIter:int = maxIter
+		self._epsilon:float = epsilon
+		self._paralel:bool = paralel
+		self._costTypes:set[str] = costTypes
+		self._allData:bool = allData
 
 		# tomados como en model.networkCost_model
 		self._DeprivationFunction = lambda t : 0.0216255*(t**2) + 0.052425*t + 0.8272
@@ -396,7 +427,7 @@ class Model():
 		:type costTypes: set[str], optional
 		"""
 		if ( len(val) == 2 ):
-			res = (val[0], Model._filter_costType( val, costTypes ))
+			res = (val[0], Model._filter_costType( val[1], costTypes ))
 		else:
 			res = {}
 			ind = 0
@@ -453,9 +484,26 @@ class Model():
 		"""
 		for scenario in scenarios:
 			self._scenario_assert( scenario )
-
+	def _refine_values( self, raw_val:list[tuple] ):
+		""" Transforms from a list of values as the model's function drops the answers
+				to a dictionary based output
+		:param raw_val: The output as the model returns it [(scenario,index,transp,logi,priv),...]
+							or [(scenario,transp,logi,priv),...] (depending on the index calculation)
+		:type raw_val: list[tuple]
+		:return: The output in which each scenario identifies it's logistic, privation,
+					transport and index costs by keys in a dictionary
+		:rtype: list[tuple[list[tuple],dict[str,float]]]
+		"""
+		val = [ None for _ in range(len(raw_val)) ]
+		for ind in range(len(raw_val)):
+			if ( self._allData ):
+				val[ind] = Model._filter_costType( raw_val[ind] );
+			else:
+				val[ind] = Model._filter_costType( raw_val[ind], costTypes=self._costTypes )
+		return val;
 
 	################################# model interface ###########################################
+
 	def calculate_scenarioCost( self, scenario:list[tuple] ) -> dict[str,float]:
 		""" Calculates the costs of the scenario.
 		In the case allData is False, it will filter all costs not in costTypes.
@@ -466,13 +514,10 @@ class Model():
 		:return: A dictionary that maps the cost tag {'transp'->,'logi'->,'priv'->) to it's value.
 		:rtype: dict[str,float]
 		"""
+		self._scenario_assert(scenario)
 		raw_val = costoTotalSistema( self._sdata.G.edg_subgraph(set(scenario)), self._sdata.Obj, maxIter=self._maxIter, 
 							epsilon=self._epsilon, algorithm=self._algorithm, allData=True );
-		if ( self._allData ):
-			val = Model._filter_costType( raw_val )
-		else:
-			val = Model._filter_costType( raw_val, costTypes=self._costTypes );
-		return val;
+		return self._refine_values([raw_val]);
 	def calculate_scenarioIndex( self, scenario:list[list[tuple]] ):
 		""" Calculates the index of multiple scenarios.
 		In the case allData is False, it will filter all costs not in costTypes.
@@ -484,17 +529,37 @@ class Model():
 		:return: A structure ( scenario, {'index'->,'transp'->,'logi'->,'priv'->} ).
 		:rtype: tuple[list[tuple[int,int]],dict[str,float]]
 		"""
+		self._scenarios_assert(scenario)
 		raw_val = scenario_index( self._sdata.G, self._sdata.Obj, scenario, maxIter=self._maxIter, 
 							epsilon=self._epsilon, algorithm=self._algorithm, 
 							paral=self._paralel, toIndex=self._costTypes, allData = True );
-		val = [ None for _ in range(len(raw_val)) ]
-		for ind in range(len(raw_val)):
-			if ( self._allData ):
-				val[ind] = Model._filter_costType( raw_val[ind] );
-			else:
-				val[ind] = Model._filter_costType( raw_val[ind], costTypes=self._costTypes )
-		return val;
-
+		
+		return self._refine_values( raw_val );
+	def operational_allCombination( self,scenario:list[tuple],arc_am:int=1 ):
+		""" Generates all combinations of 'arc_am' edges restricted to the
+				ones presented in 'scenario'.
+		
+		:param scenario: A list of edges to assume disrupted by the scenario
+		:type scenario: list[tuple[int,int]], in other words, [(u_1,v_1),...,(u_k,v_k)]
+		:return: A structure ( X, {'index'->,'transp'->,'logi'->,'priv'->} )
+					for each X subset of scenario such that |X|=arc_am
+		:rtype: tuple[list[tuple[int,int]],dict[str,float]]
+		"""
+		self._scenario_assert(scenario)
+		raw_val = allComb.operational_allCombination( self._sdata.G, self._sdata.Obj, scenario, arc_am,
+				maxIter=self._maxIter,epsilon=self._epsilon,algorithm=self._algorithm,toIndex=self._costTypes,paral=self._paralel,allData=True )
+		return self._refine_values( raw_val );
+	def vulnerability_allCombination( self,arc_am:int=1 ):
+		""" Generates all combinations of 'arc_am' edges restricted to all
+				edges on the graph.
+		
+		:return: A structure ( X, {'index'->,'transp'->,'logi'->,'priv'->} )
+					for each X subset of the edges such that |X|=arc_am
+		:rtype: tuple[list[tuple[int,int]],dict[str,float]]
+		"""
+		raw_val = allComb.vulnerability_allCombination( self._sdata.G, self._sdata.Obj, scenario, arc_am,
+				maxIter=self._maxIter,epsilon=self._epsilon,algorithm=self._algorithm,toIndex=self._costTypes,paral=self._paralel,allData=True )
+		return self._refine_values( raw_val );
 	############################################ constants ########################################
 	def set_algorithm( self, algorithm:str ):
 		""" Sets the algorithm to solve the User Equilibrium (UE) subproblem.

@@ -69,6 +69,9 @@ from model.vulnerability_randomCombination import *
 from model.operational_allCombination import *
 """
 path.insert(0, dir_path+'\\src' );
+
+from vuln import Data, Model
+
 from model.allCombinations import *
 # añado \\utils al path para poder llamarlo
 
@@ -79,28 +82,9 @@ from utils.network import Graph, Objective
 
 from utils.visualization import *
 
-def createDatOp( dat,G:Graph ) :
-	assert False, "NOt done yet"
-	# perdon por esta busqueda lineal. Me da pereza hacerlo mejor
-	dim = len(G.t0)
-	dat2 = []
-	for u in range(dim):
-		for v in range(dim):
-			if ( G.t0[u][v]>0 ):
-				dat2.append( ([(u,v)],-1) )
-	for edge, val in dat:
-		if ( edge == () ) : continue; # caso allData, scenario = ()
-		if ( type(val) == tuple ): val = val[0]; # caso allData
-
-		for ind in range(len(dat2)):
-			if ( edge[0] == dat2[ind][0][0] ):
-				dat2[ind] = (edge,val)
-	return dat2;
-
-def read_graph( fname:str, dim:int ) -> Graph:
-	G = Graph( dim )
+def read_graph( fname:str, dim:int, indat:Data ) -> Graph:
 	if ( ".tntp" in fname ):
-		G=readFile( fname );
+		indat.read_netTntp( fname );
 	elif( ".xlsx" in fname ):
 		assert False, "Not corrected yet"
 		st,en,sheetname = myGetLine()
@@ -114,13 +98,12 @@ def read_graph( fname:str, dim:int ) -> Graph:
 		G.dist = readMatrix( dim )
 	else:
 		print("Error: no se sabe leer el grafo")
-	return G
 
-def read_distStrat( fname:str, dim:int ) -> Objective:
-	obj = Objective()
+def read_distStrat( fname:str, dim:int,indat:Data ):
 	if ( ".tntp" in fname ):
-		print("Error: todavia no pongo esto de leer de un .tntp a la estrategia")
+		indat.read_tripsTntp(fname)
 	elif( ".xlsx" in fname ):
+		assert False, "No he corregido esto"
 		st,en,sheetname = myGetLine()
 		obj.dem = readExcelMat( fname, dim , (int(st),int(en)) ,sheetname )
 	elif ( ".txt" in fname ):
@@ -130,12 +113,13 @@ def read_distStrat( fname:str, dim:int ) -> Objective:
 			u,v=map(int,ln[:2])
 			demand,delay=map(float,ln[2:])
 			u-=1; v-=1; # cambiar la indexacion
-			obj.add_trip( u,v,demand=demand,delay=delay )
+			indat.add_trip( u,v,dem=demand,delay=delay )
 	else:
 		print("Error: no se sabe leer la estrategia")
-	return obj
 
-def read_preflow( fname:str, dim:int, obj:Objective ) -> list[list[float]]:
+def read_preflow( fname:str, dim:int, indat:Data ) -> list[list[float]]:
+	if (".tntp" in fname ):
+		indat.read_tripsTntp(fname,demand=False)
 	if( ".xlsx" in fname ):
 		assert False, "NOt done yet"
 		st,en,sheetname = myGetLine()
@@ -147,13 +131,13 @@ def read_preflow( fname:str, dim:int, obj:Objective ) -> list[list[float]]:
 		n = int(myGetLine()[0]);
 		for _ in range(n):
 			u,v,demand=map(int,myGetLine());
-			obj.add_pretrip( u, v, demand )
+			indat.add_pretrip( u, v, demand )
 	elif ( fname == "null"):
 		pass
 	else:
 		print("Error: no se sabe leer el preflujo")
 
-def read_scenario( fname:str, dim:int ):
+def read_scenario( fname:str, dim:int, indat:Data ):
 	rt = [[0 for _ in range(dim)] for _ in range(dim)]
 	if ( ".txt" in fname ):
 		n = int(myGetLine()[0])
@@ -162,76 +146,46 @@ def read_scenario( fname:str, dim:int ):
 		for _ in range(n):
 			u,v,reh_time = myGetLine()
 			u=int(u)-1; v=int(v)-1; reh_time=float(reh_time)
-			rt[u][v] = reh_time
+
+			indat.updd_rt( u, v, reh_time )
 			scenario.append( (u,v) )
 	else:
 		print("Error: no se sabe leer el escenario:",fname)
-	return scenario, rt
-
-def main( maxIter:int=float("inf"),paral:bool=True,epsilon:float=1e-6,prnt:int=1,allData:bool=False,model:int=0 ):
+	return scenario
+node_position=[]
+def main( maxIter:int=float("inf"),paral:bool=True,epsilon:float=1e-6,prnt:int=1,allData:bool=False,model:int=0, costTypes={"priv","logi"} ):
+	global node_position
 	dim, cantArcos = map(int,myGetLine());
+	indat = Data(dim)
 
 	fname = myGetLine()[0]
-	G = read_graph( fname, dim )
+	read_graph( fname, dim, indat )
 	fname = myGetLine()[0]
-	obj = read_distStrat( fname, dim )
+	read_distStrat( fname, dim, indat )
 	fname = myGetLine()[0]
-	read_preflow( fname, dim, obj )
-
-	"""
-	# nota: esta parte es para hacer las pruebas de bajarle al preflujo un toque
-	tot:float = 0
-	for u in range(dim):
-		for v in range(dim):
-			obj.predem[u][v] = obj.predem[u][v]/8;
-			tot += obj.predem[u][v]
-	print("lo hacemos con un total de",tot)
-	"""
-
-	#G.cap = [ [2000 for _ in range(dim) ] for _ in range(dim) ] #por si quiero limitar las aristas
+	read_preflow( fname, dim, indat )
 
 	if ( model == 0):
 		fname = myGetLine()[0]
-		scenario, rt = read_scenario( fname,dim )
-		for u in range(dim):
-			for v in range(dim):
-				if ( rt[u][v]>0 ):
-					G.update_dedge( u, v, rt = rt )
-
+		scenario = read_scenario( fname,dim,indat )
+	md = Model(indat,maxIter=maxIter, epsilon=epsilon,allData=allData,paralel=paral,costTypes=costTypes)
 	g_disp:bool=False
 	if ( model == 0 ):
 		print("aplicamos el modelo operacional")
-		dat = operationalAllCombination( G, obj, scenario, cantArcos, maxIter=maxIter, epsilon=epsilon,allData=allData,paral=paral )
-		"""
-		# para el caso de experimento 1 (social vs. logistic)
-		v1 = [ (dat[i][0],dat[i][1][0]) for i in range(len(dat)) ]
-		v2 = [ (dat[i][0],dat[i][1][3]) for i in range(len(dat)) ]
-		v1.sort( key = lambda x: x[1] );
-		v2.sort( key = lambda x: x[1] );
-		is_eq=True
-		for i in range(len(v1)):
-			is_eq = is_eq and v1[i][0] == v2[i][0];
-		print( "is_eq", is_eq )
-		if ( not is_eq ):
-			print( v1 ); print(v2);
-		"""
-
+		data = md.operational_allCombination( scenario, cantArcos )
 		g_disp = cantArcos==1
 	elif ( model == 1 ):
 		print("aplicamos el modelo de vulnerabilidad")
-		dat = vulnerabilityAllCombination( G, obj, cantArcos,maxIter=maxIter,epsilon=epsilon,allData=allData,paral=paral)
+		data = md.vulnerability_allCombination( cantArcos)
 		g_disp = cantArcos==1
-	elif ( model == 2 ):
-		print("aplicamos el modelo de vulnerabilidad con escenarios pseudo-aleatorios")
-		#dat= vulnerabilityRandomCombination( cantArcos, G, obj,maxIter=maxIter,epsilon=epsilon,allData=allData )
-		g_disp = False
 	else:
 		print("Error: no se sabe que modelo aplicar")
-	dat.sort( key = lambda act: -act[1][0] if type(act[1]) == tuple else -act[1] )
-	if (prnt&1==1): stdoutDatOutput( dat )
+	if (prnt&1==1): stdoutOutput( data )
 	if (prnt&2==2 and g_disp ): 
-		displayFromDat(createDatOp( dat,G ) if model==0 else dat,obj.dem,dim)
-	if (prnt&4==4):excelDatOutput(dat)
+		displayPyvis(data, indat.G, indat.Obj, node_position=node_position)
+	if (prnt&4==4):
+		assert False, "Not yet done"
+		excelDatOutput(data)
 
 
 
@@ -240,16 +194,14 @@ if __name__ == "__main__":
 	maxIter=float("inf")
 	maxIter=10000
 	allData = True
-	paral = True
+	paral = False
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
-	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
+	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
 	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 
-	update_nodePosition( read_nodeTntp( "data\\graph\\SiouxFalls_node.tntp", 24) )
-
-
+	node_position = read_nodeTntp( "data\\graph\\SiouxFalls_node.tntp", 24)
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 
