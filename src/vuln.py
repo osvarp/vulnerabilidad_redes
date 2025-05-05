@@ -405,7 +405,7 @@ class Model():
 		self._allData:bool = allData
 
 		# tomados como en model.networkCost_model
-		self._DeprivationFunction = lambda t : 0.0216255*(t**2) + 0.052425*t + 0.8272
+		self._DeprivationFunction = lambda t : (0.0216255*(t**2) + 0.052425*t + 0.8272)*15
 		self._VSTV = 9000/4366.47
 		self._equivalenciaCamionAuto = 2.5
 		self._personaPorCamion = 28000/45

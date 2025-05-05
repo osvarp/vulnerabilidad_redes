@@ -35,7 +35,7 @@ def calc_scenarios_cost_paral( G:Graph, obj:Objective, scenarios, maxIter:int, e
 	q = Queue();
 	proc = []
 	for scen in scenarios:
-		p = Process(target = costoTotalSistema_paral, args=(G.edg_subgraph(set(scen)),obj.copy(),scen,maxIter,epsilon,algorithm,q,));
+		p = Process(target = costoTotalSistema_paral, args=(G.edg_subgraph(set(scen)),obj,scen,maxIter,epsilon,algorithm,q,));
 		proc.append(p)
 		p.start()
 	for p in proc:

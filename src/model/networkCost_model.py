@@ -9,9 +9,9 @@ from utils.network import Graph, Objective
 from utils.pathAlgorithm import dijkstra
 
 
-############################################################
-########## constantes asumiendo agua para 3 dias ###########
-############################################################
+#########################################################################
+########## constantes asumiendo agua para 3 dias, 15L por dia ###########
+#########################################################################
 
 toneladaPorCamion = 28; # tonelada cargada por camion
 costoPorToneladaPorKm = 0.5 # costo en dolares de mover una tonelada un kilometro
@@ -24,9 +24,9 @@ VSTV = 9000/dolar_pesos # Valor Subjetivo del Tiempo de Viaje en dolares/hora _ 
 # 150 peso/min * 60 min/hora * 1/dolar_pesos dolares/peso
 
 
-# funcion de costo de privacion por persona
+# funcion de costo de privacion DF : Horas -> $/persona
 a = 0.0216255; b = 0.052425; c = 0.8272;
-DeprivationFunction = lambda t : a*(t**2) + b*t + c
+DeprivationFunction = lambda t : (a*(t**2) + b*t + c)*15 # ($/litro)*(litro/persona)
 # a,b,c estan en dolares
 
 def findTravelTime( G:Graph, timeCost:list[float], listOD:list[tuple] ) -> list[float]:
