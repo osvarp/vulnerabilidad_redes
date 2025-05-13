@@ -26,7 +26,7 @@ VSTV = 9000/dolar_pesos # Valor Subjetivo del Tiempo de Viaje en dolares/hora _ 
 
 # funcion de costo de privacion DF : Horas -> $/persona
 a = 0.0216255; b = 0.052425; c = 0.8272;
-DeprivationFunction = lambda t : (a*(t**2) + b*t + c)*15 # ($/litro)*(litro/persona)
+DeprivationFunction = lambda t : (a*(t**2) + b*t + c)*45 # ($/litro)*(litro/persona)
 # a,b,c estan en dolares
 
 def findTravelTime( G:Graph, timeCost:list[float], listOD:list[tuple] ) -> list[float]:
@@ -40,6 +40,7 @@ def findTravelTime( G:Graph, timeCost:list[float], listOD:list[tuple] ) -> list[
 	listOD : [(O_1,D_1,Demand_1),...,(O_k,D_k,Demand_k)]
 	"""
 	dim:int = len(listOD)
+	if ( dim == 0 ): return [];
 	# calcular el tiempo para ambos
 	travelTime = [ -1 for _ in range(dim)]
 	lst:int=0; dijks_obj = set()
@@ -53,47 +54,47 @@ def findTravelTime( G:Graph, timeCost:list[float], listOD:list[tuple] ) -> list[
 			dijks_obj.add( listOD[ind][1] )# D
 	return travelTime;
 
-def costoTransporteTotal( timeCost:list[float], flowMatrix:list[float], preTimeCost:list[float], preflow:list[float] ) -> float :
+def costoTransporteTotal( timeCost:list[float], flow:list[float], preTimeCost:list[float], preflow:list[float] ) -> float :
 	"""
 	Calcula el costo de la asignacion de carga sobre el sistema vial
 
 	Parameters
 	----------
-	timeCost BPR evaluada sobre 'flowMatrix'
-	flowMatrix : el flujo que combina la carga de la estrategia con el de precarga ( a priori )
+	timeCost BPR evaluada sobre 'flow'
+	flow : el flujo que combina la carga de la estrategia con el de precarga ( a priori )
 	preTimeCost : BPR evaluada sobre 'preflow'
 	preflow : el flujo de precarga (a priori) del sistema
 	
 	Notes
 	-----
 		* timeCost, preTimeCost entran en horas/auto
-		* flowMatrix, preflow entran en autos (la carga de la estrategia esta transformada a autos para la asignacion UE)
+		* flow, preflow entran en autos (la carga de la estrategia esta transformada a autos para la asignacion UE)
 		* VSTV esta en dolares/hora
 	"""
-	edim:int = len(flowMatrix)
+	edim:int = len(flow)
 	TT1:float = 0; TT2:float = 0;
 	for eind in range(edim):
 		TT1 += preTimeCost[eind] * preflow[eind];
-		TT2 += timeCost[eind] * flowMatrix[eind];
+		TT2 += timeCost[eind] * flow[eind];
 	res:float = (TT2-TT1)*VSTV;
 	return res;
 
-def costoLogisticoTotal( flowMatrix:list[float], preflowMatrix:list[float], distanceCost:list[float] ) -> float:
+def costoLogisticoTotal( flow:list[float], preflow:list[float], distanceCost:list[float] ) -> float:
 	"""
 	Calcula el CostoLogisticoTotal segun lo descrito en el reporte (separado por arista/via)
 
 	Parameters
 	----------
-	flowMatrix : Matriz del flujo de la asignacion y el flujo particular
-	preflowMatrix : Matriz del flujo particular (preflujo)
+	flow : Matriz del flujo de la asignacion y el flujo particular
+	preflow : Matriz del flujo particular (preflujo)
 	distanceCost : tiene la distancia de cada arco
 	"""
-	edim:int = len(flowMatrix);
+	edim:int = len(flow);
 
 	res:float = 0;
 	for eind in range(edim):
 		#                     auto                    / (auto/camion)        *     km           *  (ton/camion)   *  ($/(ton*km))
-		res += (flowMatrix[eind]-preflowMatrix[eind])/equivalenciaCamionAuto *distanceCost[eind]*toneladaPorCamion*costoPorToneladaPorKm;
+		res += (flow[eind]-preflow[eind])/equivalenciaCamionAuto *distanceCost[eind]*toneladaPorCamion*costoPorToneladaPorKm;
 	return res;
 
 def costoPrivacionTotal( listOD:list[tuple], travelTime:list[float] ) -> float:
@@ -200,23 +201,23 @@ def costoTotalSistema( G:Graph, obj:Objective, maxIter:int=float('inf'),epsilon:
 	if ( algorithm == "FW" ): UE_solver = lambda G,od: frank_wolfe(G,od,maxIter=maxIter,epsilon=epsilon)
 	elif( algorithm == "CFW" ): UE_solver= lambda G, od: conjugate_frankWolfe(G,od, maxIter=maxIter,epsilon=epsilon)
 	elif ( algorithm == "min-dist"): UE_solver=lambda G,od: frank_wolfe(G,od,maxIter=-1)
-	else: assert False, "No se que algoritmo es: %s" %(algorithm)
+	else: assert False, "Algorithm not recognized: %s" %(algorithm)
 
 	# Nota: joinedDemand tiene ya transformado a autos la demanda de obj.dem
 	preflow = UE_solver(G, obj.predem )
-	flowMatrix = UE_solver( G, demand_joiner( obj.dem, obj.predem ) )
-	# preflow y flowMatrix tiene el flujo en autos
+	flow = UE_solver( G, demand_joiner( obj.dem, obj.predem ) )
+	# preflow y flow tiene el flujo en autos
 
 	# los tiempos por arista (BPR evaluada)
 	preTimeCost = getCostMatrix( G, preflow );
-	timeCost = getCostMatrix( G, flowMatrix );
+	timeCost = getCostMatrix( G, flow );
 
 	# los tiempos de viaje por par OD
 	travelTime = findTravelTime( G, timeCost, obj.dem );
 
 	# calcula el costo total del escenario
-	costoTransporte = costoTransporteTotal(timeCost, flowMatrix, preTimeCost, preflow );
-	costoLogistico = costoLogisticoTotal( flowMatrix, preflow, G.dist );
+	costoTransporte = costoTransporteTotal(timeCost, flow, preTimeCost, preflow );
+	costoLogistico = costoLogisticoTotal( flow, preflow, G.dist );
 	costoPrivacion = costoPrivacionTotal( obj.dem, travelTime );
 
 	return (costoTransporte,costoLogistico,costoPrivacion) 

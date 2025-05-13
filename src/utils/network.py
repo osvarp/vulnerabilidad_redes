@@ -21,6 +21,7 @@ class Graph():
 		self.dist.append( dist )
 		self.cap.append( cap )
 	def edg_subgraph( self, to_del:set[tuple[int,int]]):
+		### crea un nuevo grafo con las aristas de 'to_del' borradas
 		res = Graph( len(self.adj) )
 		for u in range(len(self.adj)):
 			for vind in self.adj[u]:

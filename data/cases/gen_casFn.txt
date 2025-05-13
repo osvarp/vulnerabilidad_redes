@@ -1,0 +1,35 @@
+# dim y cantidad de arcos
+24 1
+
+# grafo
+data\graph\corr_siouxFalls_net.tntp
+
+# estrategia de distribucion
+.txt
+9
+12 1 2146.161484 2.000000
+12 8 2028.580259 2.000000
+12 10 2397.302103 2.000000
+13 1 2536.255303 2.000000
+13 8 2397.302103 2.000000
+13 10 2833.044119 2.000000
+23 1 2186.332783 2.000000
+23 8 2146.161484 2.000000
+23 10 2536.255303 2.000000
+
+
+# preflujo
+data\graph\SiouxFalls_trips.tntp
+
+# escenario de disrupcion
+.txt
+#2
+#16 18 0
+#13 12 0
+
+# pareja 2
+# 16 18 0
+# 13 12 0
+# p?
+1
+22 21 0

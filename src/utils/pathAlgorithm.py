@@ -73,13 +73,17 @@ def floydWarshal( G:list[list[float]] ) -> list[list[float]]:
 	-------
 	list[list[float]] : una matriz donde dist[u][v] es la distancia minima de 'u' a 'v'
 	"""
-	dim = len(G.adj)
+	dim = len(G.adj);
 	dist = [[ float("inf") for _ in range(dim)] for _ in range(dim)]
 	# Genero la matriz con los valores iniciales
 	for u in range(dim):
 		for eind in G.adj[u]:
 			v = edj[eind]
 			dist[u][v] = w[eind];
+	return floydWarshal_block
+def floydWarshal_block( raw_dist ):
+	dim:int = len(raw_dist)
+	dist = [[raw_dist[i][j] if (raw_dist[i][j]!=0) else float("inf") for j in range(dim)] for i in range(dim)]
 	# Calculo floyd-warshall
 	for k in range(dim):
 		for u in range(dim):

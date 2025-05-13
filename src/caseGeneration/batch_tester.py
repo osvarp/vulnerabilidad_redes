@@ -6,13 +6,14 @@ from itertools import combinations
 #https://docs.python.org/3/library/itertools.html#itertools.combinations
 import sys
 
+import __init__
 from utils.network import Graph, Objective
 from utils.randomDistributions import *
 from caseGeneration.comp_maker import strategy_maker
-from utils.visualization import readFile
+from utils.visualization import readFile, read_tripsTntp
 
-myFile="..\\flowModel\\testing\\testFiles\\SiouxFalls_net.tntp"
-
+myFile="..\\..\\data\\graph\\corr_siouxFalls_net.tntp"
+myFile_preflow="..\\..\\data\\graph\\SiouxFalls_trips.tntp"
 
 def find_inversions( d1, d2, tol:float ) -> tuple[list[tuple[int]]]:
 	ren={}
@@ -32,24 +33,25 @@ def find_inversions( d1, d2, tol:float ) -> tuple[list[tuple[int]]]:
 ##################################################################################################
 #################################### Logistica vs. social ########################################
 ##################################################################################################
-from flowModel.networkCost_model import scenario_index
+from model.networkIndex_model import scenario_index
 def o_test(G,obj):
-	dim=len(G.t0)
+	dim=len(G.adj); edim=len(G.edg);
 	cantArcos = 1
 	allData=False
-	maxIter=float("inf");
+	maxIter=1000;
 	epsilon=1e-8
+	paral=False
 	scenario = []
 	for u in range(dim):
-		for v in range(dim):
-			if(G.t0[u][v]>0):
-				scenario.append((u,v));
+		for e in G.adj[u]:
+			v = G.edg[e]
+			scenario.append((u,v));
 	allComb = combinations( scenario, cantArcos );
 	toIndex={"priv","logi"}
-	dat1 = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData, toIndex=toIndex );
+	dat1 = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData, toIndex=toIndex,paral=paral );
 	toIndex={"logi"} # para pruebas de logi vs social
 	allComb = combinations( scenario, cantArcos );
-	dat2 = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData, toIndex=toIndex );
+	dat2 = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData, toIndex=toIndex,paral=paral );
 	dat1.sort( key=lambda x: (x[1],x[0]) )
 	dat2.sort(key=lambda x: (x[1],x[0]) )
 	return dat1, dat2;
@@ -78,20 +80,28 @@ from initialModel.vulnerability_allCombination import vulnerabilityAllCombinatio
 from otherModel.minDist import scenario_index as minDist_index
 
 def fpaon_cmp_test( G:Graph, obj:Objective ):
-	dim=len(G.t0)
+	dim:int=len(G.adj);
 	cantArcos = 1
 	allData=False
 	maxIter=10**2;
 	epsilon=1e-8
 	scenario = []
 	for u in range(dim):
-		for v in range(dim):
-			if(G.t0[u][v]>0):
-				scenario.append((u,v));	
+		for e in G.adj[u]:
+			v = G.edg[e]
+			scenario.append((u,v));	
 	allComb = combinations( scenario, cantArcos );
 	toIndex={"priv","logi"}
 	dat1 = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData,toIndex=toIndex );
-	dat2 = vulnerabilityAllCombination( G.t0, [[0 for _ in range(dim)] for _ in range(dim)], obj.dem, cantArcos );
+	matod = [[0 for _ in range(dim)] for _ in range(dim)]
+	for o,d,dem,_ in obj.dem:
+		matod[o][d] = dem;
+	mimpedanciat0 = [[0 for _ in range(dim)] for _ in range(dim)]
+	for u in range(dim):
+		for e in G.adj[u]:
+			v = G.edg[e];
+			mimpedanciat0[u][v] = G.t0[e]
+	dat2 = vulnerabilityAllCombination( mimpedanciat0, [[0 for _ in range(dim)] for _ in range(dim)], matod, cantArcos );
 	dat3 = minDist_index( G, obj, scenario );
 	dat1.sort( key=lambda x: (x[1],x[0]) )
 	dat2.sort(key=lambda x: (x[1],x[0]) )
@@ -129,29 +139,45 @@ def fast_vis_3( G:Graph, obj:Objective, data, tol:float, disp_am:int=2  )->bool:
 ####################################### Generic stuff ############################################
 ##################################################################################################
 
-def case_maker():
-	global myFile
-	G=readFile(myFile)
-	n=10
-	hh = 2*10**5
-	dist_prob = UniformDistribution(2*hh,4*hh)
+def case_maker( G, obj ):
+	obj.dem=[] # reset the demand
+	dim:int=len(G.adj)
+	personaPorCamion = 28000/45;
+
+	n=8
+	##  camion * (persona/camion) = persona
+	hh =  5 * personaPorCamion
+	dist_prob = UniformDistribution(hh*3/2,hh)
 	beta=0.9
-	obj = Objective(len(G.t0))
-	obj.dem = strategy_maker( G.dist, n, dist_prob, beta,epsilon=1e-12 );
-	return G, obj
+	raw_delay=0
+	
+	mat_dist = [[0 for _ in range(dim)] for _ in range(dim)]
+	for u in range(dim):
+		for e in G.adj[u]:
+			v = G.edg[e];
+			mat_dist[u][v] = G.dist[e]
+	mat_dem = strategy_maker( mat_dist, n, dist_prob, beta,epsilon=1e-12 );
+	for o in range(dim):
+		for d in range(dim):
+			if ( mat_dem[o][d] > 0 ): obj.add_trip(o,d,demand=mat_dem[o][d],delay=raw_delay);
 
 def case_display( G, obj ):
 	out =[]
-	for u in range(len(obj.dem)):
-		for v in range(len(obj.dem)):
-			if ( obj.dem[u][v]>0 ):
-				out.append("%d %d %f 0" % ( u+1, v+1, obj.dem[u][v] ))
+	for u,v,dem,delay in obj.dem:
+		out.append("%d %d %f %f" % ( u+1, v+1, dem,delay ))
 	print( str(len(out))+"\n"+"\n".join(out) )
 
-def meine_interactor( do, previs, tol:float, ask:bool=True):
+def meine_interactor( do, previs, tol:float, preflow=True, ask:bool=True):
+	global myFile, myFile_preflow
+	G=readFile(myFile)
+	raw_obj = read_tripsTntp(myFile_preflow) if preflow else []
+	obj = Objective()
+	for o,d,dem in raw_obj:
+		obj.add_pretrip(o,d,dem)
+
 	flag=False; cnt=0;
 	while ( not flag ):
-		G, obj = case_maker()
+		case_maker(G,obj)
 		ans = do(G, obj )
 		#print(len(dat1),len(dat2))
 		if ( previs(G,obj,ans,tol) ):
@@ -168,20 +194,23 @@ def meine_interactor( do, previs, tol:float, ask:bool=True):
 		print("Terminamos el caso %d."%(cnt),file=sys.stderr)
 		cnt += 1;
 
-def refining_case( do, previs, tol:float = 0.1, disp_am:int=2):
+def refining_case( do, previs, tol:float = 0.1, disp_am:int=2,preflow=True):
 	global myFile;
 	G=readFile(myFile);
 	n = int(sys.stdin.readline().strip());
-	obj = Objective(len(G.t0))
+	raw_obj = read_tripsTntp(myFile_preflow) if preflow else []
+	obj = Objective()
+	for o,d,dem in raw_obj:
+		obj.add_pretrip(o,d,dem)
 	for _ in range(n):
 		u,v,Dem,delay=sys.stdin.readline().split();
 		u,v=int(u)-1,int(v)-1;
 		Dem = float(Dem); delay = float(delay);
 		# con delay no hago nada todavia
-		obj.dem[u][v] = Dem;
-		obj.delay[u][v] = delay;
-		#print(u+1+1,v+1+1,Dem,0)
+		obj.add_trip(u,v,demand=Dem,delay=delay)
+		#print(u+1+1,v+1+1,Dem,delay)
 	dat = do(G,obj)
+	#print(dat)
 	previs( G,obj,dat,tol, disp_am )
 
 
@@ -192,7 +221,10 @@ if __name__=="__main__":
 	#random.seed( 576263 );
 	ask = False;
 	disp_am=4;
-	tol=0.1;
+	tol=0.01; 
+	#tol=0
+	paral=False
+	preflow=False
 
 	###############################
 	##### logistic vs. social #####
@@ -202,5 +234,5 @@ if __name__=="__main__":
 	###############################
 	#### flow vs. prev vs. AoN ####
 	###############################
-	refining_case( fpaon_cmp_test,fast_vis_3, tol=tol,disp_am=disp_am)
-	#meine_interactor( fpaon_cmp_test,fast_vis_3,tol=tol,ask=ask )
+	#refining_case( fpaon_cmp_test,fast_vis_3, tol=tol,disp_am=disp_am,preflow=preflow)
+	meine_interactor( fpaon_cmp_test,fast_vis_3,tol=tol,ask=ask,preflow=preflow )

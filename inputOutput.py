@@ -120,7 +120,7 @@ def read_distStrat( fname:str, dim:int,indat:Data ):
 def read_preflow( fname:str, dim:int, indat:Data ) -> list[list[float]]:
 	if (".tntp" in fname ):
 		indat.read_tripsTntp(fname,demand=False)
-	if( ".xlsx" in fname ):
+	elif( ".xlsx" in fname ):
 		assert False, "NOt done yet"
 		st,en,sheetname = myGetLine()
 		pref = readExcelMat( fname, dim , (int(st),int(en)) ,sheetname )
@@ -165,27 +165,54 @@ def main( maxIter:int=float("inf"),paral:bool=True,epsilon:float=1e-6,prnt:int=1
 	fname = myGetLine()[0]
 	read_preflow( fname, dim, indat )
 
-	if ( model == 0):
+	if ( model !=1):
 		fname = myGetLine()[0]
 		scenario = read_scenario( fname,dim,indat )
-	md = Model(indat,maxIter=maxIter, epsilon=epsilon,allData=allData,paralel=paral,costTypes=costTypes)
+	instance_model = lambda mdata: Model(mdata,maxIter=maxIter, epsilon=epsilon,allData=allData,paralel=paral,costTypes=costTypes)
+	md = instance_model(indat)
 	g_disp:bool=False
 	if ( model == 0 ):
-		print("aplicamos el modelo operacional")
+		print("aplicamos el modelo operacional",costTypes)
 		data = md.operational_allCombination( scenario, cantArcos )
 		g_disp = cantArcos==1
 	elif ( model == 1 ):
 		print("aplicamos el modelo de vulnerabilidad")
-		data = md.vulnerability_allCombination( cantArcos)
+		data = md.vulnerability_allCombination( cantArcos )
 		g_disp = cantArcos==1
+	elif ( model == 2 ):
+		g_disp =True;
+		#inter = "social" if len(costTypes)==2 else "logistico";
+		inter = "0"
+		#inter = "flowMod"
+		#inter+="_0"
+
+		print("Aplicamos la version experimental",costTypes,inter);
+		data = md.operational_allCombination( scenario, cantArcos )
+		scenario.append(())
+		for arc in scenario:
+			raw_flow,Gtmp = md.UE_assignment( [arc] )
+			pv_flow=[]; mat_flow = [[0 for _ in range(dim)] for _ in range(dim)]
+			for u in range(dim):
+				for e in Gtmp.adj[u]:
+					v = Gtmp.edg[e];
+					pv_flow.append(([(u,v)],{'flow':raw_flow[e]}))
+					mat_flow[u][v] = raw_flow[e]
+			fname="data\\flow_mat_"+inter+".xlsx"
+			sname="Irrumpe_(%d,%d)"%(arc[0]+1,arc[1]+1) if (len(arc)==2) else "base"
+			create_clean_xlsx(fname,sname)
+			writeTable(fname,mat_flow,(1,1),sheetName=sname,tableName="Flujo del caso "+sname,indexation=True)
+			fname = "data\\flow_%d_%d_"%(arc[0]+1,arc[1]+1)+inter+".html" if (len(arc)==2) else "data\\flow_base_"+inter+".html"
+			displayPyvis( pv_flow,Gtmp,indat.Obj,node_position=node_position,fileName=fname,displayElement='flow' )
+	elif ( model == 3 ):
+		# el caso actual vs. anterior vs. mindist
+		assert False, "no hecho aun"
 	else:
 		print("Error: no se sabe que modelo aplicar")
 	if (prnt&1==1): stdoutOutput( data )
 	if (prnt&2==2 and g_disp ): 
 		displayPyvis(data, indat.G, indat.Obj, node_position=node_position)
-	if (prnt&4==4):
-		assert False, "Not yet done"
-		excelDatOutput(data)
+	if (prnt&4==4): excelDatOutput(data)
+	#print(data)
 
 
 
@@ -195,17 +222,19 @@ if __name__ == "__main__":
 	maxIter=10000
 	allData = True
 	paral = False
+	costTypes={'logi','priv'}
+	costTypes={'logi'}
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
-	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
+	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
 	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 
 	node_position = read_nodeTntp( "data\\graph\\SiouxFalls_node.tntp", 24)
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 
-	theModel = 0;
+	theModel = 2;
 	if ( len(argv) >= 3 ): theModel=int(argv[2]);
 
-	main(epsilon=epsilon,maxIter=maxIter,allData=allData,paral=paral,model=theModel,prnt=thePrnt)
+	main(epsilon=epsilon,maxIter=maxIter,allData=allData,paral=paral,model=theModel,prnt=thePrnt,costTypes=costTypes)

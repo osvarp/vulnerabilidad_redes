@@ -7,7 +7,7 @@ import math
 import random
 
 from utils.randomDistributions import *
-from utils.pathAlgorithm import floydWarshal
+from utils.pathAlgorithm import floydWarshal_block
 from caseGeneration.gravitationalAlgo import gravity_center
 
 
@@ -60,12 +60,13 @@ def preflow_maker( G:list[list[float]], prob_dist:Distribution, beta:float=0.75,
 
 def strategy_maker( G:list[list[float]], n:int, prob_dist:Distribution, beta:float=0.75, epsilon:float=1e-9 ):
 	dim = len(G);
-	C = floydWarshal( G ); # Hallo los costos
+	C = floydWarshal_block( G ); # Hallo los costos
 
 	O,D=[0 for _ in range(dim)],[0 for _ in range(dim)]
 	for _ in range(n):
-		O[random.randint(0,dim-1)] += prob_dist.gen(); # salida
-		O[random.randint(0,dim-1)] -= prob_dist.gen(); # entrada
+		dem = prob_dist.gen();
+		O[random.randint(0,dim-1)] += dem; # salida
+		O[random.randint(0,dim-1)] -= dem; # entrada
 	so:float = 0; sd:float = 0;
 	for i in range(dim):
 		if ( O[i] < 0 ):
@@ -73,11 +74,12 @@ def strategy_maker( G:list[list[float]], n:int, prob_dist:Distribution, beta:flo
 			O[i]=0;
 		so += O[i]; sd += D[i];
 	
+	tope = max(so,sd)
 	for i in range(dim):
 		# a = c, d = e
 		# a/c = d/e
-		O[i] *= (so+sd)/so;
-		D[i] *= (so+sd)/sd;
+		O[i] *= tope/so;
+		D[i] *= tope/sd;
 	assert( abs(sum(O)-sum(D)) <= 1e-6 )
 	distr_od = gravity_center( C, O, D, lambda c:math.exp(-beta*c), epsilon=epsilon );
 	return distr_od

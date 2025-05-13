@@ -375,7 +375,7 @@ class Model():
 		* Some of the model.networkCost_model constants are'nt yet translated
 		* the stuff on model.allCombinations has no interface yet
 	"""
-	def __init__( self, system_data:Data, algorithm:str="CFW",maxIter:int=float("inf") ,epsilon:float=1e-6,paralel:bool=True, costTypes:set[str] = {"transp","logi","priv"}, allData:bool=False):
+	def __init__( self, system_data:Data, algorithm:str="CFW",maxIter:int=float("inf") ,epsilon:float=1e-6,paralel:bool=False, costTypes:set[str] = {"transp","logi","priv"}, allData:bool=False):
 		""" Constructor method
 
 		:param system_data: Has all the information on the graph and objectives.
@@ -404,8 +404,11 @@ class Model():
 		self._costTypes:set[str] = costTypes
 		self._allData:bool = allData
 
+		for act in costTypes:
+			assert (act in {"transp","logi","priv"}),"Error: The cost type '%s' is not identified."%(act)
+
 		# tomados como en model.networkCost_model
-		self._DeprivationFunction = lambda t : (0.0216255*(t**2) + 0.052425*t + 0.8272)*15
+		self._DeprivationFunction = lambda t : (0.0216255*(t**2) + 0.052425*t + 0.8272)*45
 		self._VSTV = 9000/4366.47
 		self._equivalenciaCamionAuto = 2.5
 		self._personaPorCamion = 28000/45
@@ -530,9 +533,12 @@ class Model():
 		:rtype: tuple[list[tuple[int,int]],dict[str,float]]
 		"""
 		self._scenarios_assert(scenario)
+		person_dem = self._sdata.Obj.dem
+		self._sdata.Obj.dem = list(map(lambda x: (x[0],x[1],x[2]/self._personaPorCamion,x[3])))
 		raw_val = scenario_index( self._sdata.G, self._sdata.Obj, scenario, maxIter=self._maxIter, 
 							epsilon=self._epsilon, algorithm=self._algorithm, 
 							paral=self._paralel, toIndex=self._costTypes, allData = True );
+		self._sdata.Obj.dem = person_dem
 		
 		return self._refine_values( raw_val );
 	def operational_allCombination( self,scenario:list[tuple],arc_am:int=1 ):
@@ -560,6 +566,30 @@ class Model():
 		raw_val = allComb.vulnerability_allCombination( self._sdata.G, self._sdata.Obj, scenario, arc_am,
 				maxIter=self._maxIter,epsilon=self._epsilon,algorithm=self._algorithm,toIndex=self._costTypes,paral=self._paralel,allData=True )
 		return self._refine_values( raw_val );
+	def UE_assignment( self, scenario:list[tuple[int,int]] ) -> list[int]:
+		""" Assigns the vehicle flow (trucks are transformed to automobiles).
+		Note: I'm not sure if this should stay in the interface, though ill use
+				it for some tests.
+
+		:return: A list representing on the ith position the flow of the ith edge
+					(according to the order on the graph on Data)
+		:rtype: list[float]
+		"""
+		from model.frank_wolfe import frank_wolfe
+		from model.conjFrankWolfe import conjugate_frankWolfe
+		from model.networkCost_model import demand_joiner
+		if ( self._algorithm == "FW" ): UE_solver = lambda G,od: frank_wolfe(G,od,maxIter=self._maxIter,epsilon=self._epsilon)
+		elif( self._algorithm == "CFW" ): UE_solver= lambda G, od: conjugate_frankWolfe(G,od, maxIter=self._maxIter,epsilon=self._epsilon)
+		elif ( self._algorithm == "min-dist"): UE_solver=lambda G,od: frank_wolfe(G,od,maxIter=-1)
+		else: assert False, "Algorithm not recognized: %s" %(algorithm)
+		# Nota: joinedDemand transforms to autos the demand of obj.dem
+
+		truck_dem = []; # I need to transform from person to truck
+		for O, D, demand, delay in self._sdata.Obj.dem:
+			truck_dem.append((O,D,demand/self._personaPorCamion,delay))
+		Gtmp = self._sdata.G.edg_subgraph(set(scenario))
+		flow = UE_solver( Gtmp, demand_joiner( truck_dem, self._sdata.Obj.predem ) )
+		return flow,Gtmp
 	############################################ constants ########################################
 	def set_algorithm( self, algorithm:str ):
 		""" Sets the algorithm to solve the User Equilibrium (UE) subproblem.

@@ -45,7 +45,7 @@ def calc_scenarios_cost_paral( G:Graph, obj:Objective, scenarios, maxIter:int, e
 		res.append( q.get() )
 	return res;
 
-def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),epsilon:float=1e-6, algorithm:str="CFW", paral:bool=True, toIndex:set[str]={"transp","logi","priv"}, allData:bool=False ):
+def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),epsilon:float=1e-6, algorithm:str="CFW", paral:bool=False, toIndex:set[str]={"transp","logi","priv"}, allData:bool=False ):
 	"""
 	Parameters
 	----------
@@ -113,5 +113,5 @@ def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),
 
 		dat.append((scen,carga))
 	obj.dem = demCopy;
-	dat.sort( key = lambda act: -act[1][0] ) # para que los de ordenaditos
+	dat.sort( key = lambda act: -act[1][0] if allData else -act[1] ) # para que los de ordenaditos
 	return dat;

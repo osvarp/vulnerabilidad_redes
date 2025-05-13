@@ -4,7 +4,7 @@ Autor: Oscar Vargas Pabon
 Realiza la entrada de:
 	* un archivo .tntp
 	* un archivo de texto plano (en stdin)
-	* un archivo de excel (con xlsxwriter)
+	* un archivo de excel (con openpyxl)
 Realiza la salida con:
 	* a stdout 
 	* con excel
@@ -16,8 +16,7 @@ import math
 # para manejar distintos tipos de output
 from pyvis.network import Network
 
-import xlsxwriter #para excel
-import openpyxl # para escribir en excel
+import openpyxl # para excel
 
 from utils.network import Graph, Objective
 
@@ -114,7 +113,7 @@ def myReadLine_ccc(f):
 	else : act = act.strip().split()
 	return act
 def read_tripsTntp( fname:str ):
-	with open(fname+"_trips.tntp","r") as f:
+	with open(fname,"r") as f:
 		ln = lambda : myReadLine_ccc(f)
 		act = ln()
 		while ( act != None and ( len(act)<1 or act[0] != "<NUMBER" ) ):
@@ -230,7 +229,7 @@ def stdoutOutput( raw_dat:list[tuple[list[tuple],dict[str,float]]] ) -> None:
 	"""
 	Esta funcion esta hecha para imprimir a stdout segun el formato de vuln.py
 	"""
-	key =       ["index","    transp",         "logi",         "priv"]
+	key =       ["index",        "transp",         "logi",         "priv"]
 	prettyStr = ["Index","Transport Cost","Logistic Cost","Privation Cost"]
 
 	mxScen = len("Scenario")+2;
@@ -335,35 +334,6 @@ def readExcelMat( fileName:str, dim:int, strt:tuple[int,int]=(0,0), sheetName:st
 
 ### output
 
-def excelDatOutput( dat:list[tuple], ind:int=0 ) -> None:
-	"""
-	Imprime a excel los indices/valores con sus respectivos escenarios
-	        A          |           B
-	-------------------+----------------------
-	aristas irrumpidas | indice/valor asociado
-	"""
-	workbook = xlsxwriter.Workbook("respuesta"+str(ind)+".xlsx")
-	worksheet = workbook.add_worksheet()
-
-	cnt=1
-	names = ["scenario","index","transport cost", "logistic cost", "privation cost"]
-	for it in range(len(dat)):
-		raw_pth,value=dat[it]
-		str_pth = convertPathString( raw_pth );
-		worksheet.write( it, 0, str_pth )
-		if ( type(value) == tuple ):
-			for i in range(len(value)):
-				worksheet.write(it,i+1,value[i] if value[i] != float("inf") else "INF")
-			cnt=len(names)
-		else:
-			worksheet.write( it, 1, value );
-			cnt =2
-	
-	for i in range(cnt):
-		worksheet.write(len(dat),i,names[i])
-
-	workbook.close();
-
 def create_clean_xlsx( fileName:str, sheetName:str ) :
 	"""
 	Se asegura que existe un archivo .xlsx con nombre 'fileName' y que existe un sheet de este
@@ -398,11 +368,31 @@ def writeTable( fileName:str, dat:list[list[str]], strt:tuple[int,int],sheetName
 	for i in range(len(dat)):
 		for j in range(len(dat[i])):
 			worksheet[openpyxl.utils.get_column_letter( strt[0]+j )+str(strt[1]+i+1)] = dat[i][j] if dat[i][j] != float("inf") else "INF";
-	
-		
-
 	workbook.save( fileName );
 
+def excelDatOutput( data:list[tuple], fileName:str="excel_res.xlsx",sheetname:str="model_results" ) -> None:
+	"""
+	Imprime a excel los indices/valores con sus respectivos escenarios
+	        A          |           B
+	-------------------+----------------------
+	aristas irrumpidas | indice/valor asociado
+	"""
+	key =       ["index",        "transp",         "logi",         "priv"]
+	prettyStr = ["Index","Transport Cost","Logistic Cost","Privation Cost"]
+	us = []
+	for i in range(len(key)):
+		if ( key[i] in data[0][1] ): us.append(i);
+	mat = [["Case"]]
+	for i in us:
+		mat[-1].append(prettyStr[i])
+	for it in range(len(data)):
+		raw_pth,value=data[it]
+		str_pth = convertPathString( raw_pth );
+		mat.append([str_pth])	
+		for i in us:
+			mat[-1].append( value[key[i]] )
+	create_clean_xlsx( fileName,sheetname )
+	writeTable(fileName,mat,(1,1),sheetname,tableName="Model results")
 
 #########################################################################################################
 ############################################ on pyvis ###################################################
