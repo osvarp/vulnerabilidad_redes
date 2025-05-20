@@ -142,7 +142,7 @@ def read_tripsTntp( fname:str ):
 	return listOD
 
 def read_flowTntp( fname:str, dim:int ):
-	with open(fname+"_flow.tntp","r") as f:
+	with open(fname,"r") as f:
 		ln = lambda : myReadLine_ccc(f)
 		act = ln() # la que no tiene nada
 		act = ln()

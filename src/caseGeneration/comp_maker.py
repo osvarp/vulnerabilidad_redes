@@ -50,7 +50,7 @@ def preflow_maker( G:list[list[float]], prob_dist:Distribution, beta:float=0.75,
 
 	"""
 	dim = len(G);
-	C = floydWarshal( G ); # Hallo los costos
+	C = floydWarshal_block( G ); # Hallo los costos
 
 	O, D = randomOD( prob_dist, dim ) # Hallo el flujo de salida de 'O' y el de entrada 'D'
 	

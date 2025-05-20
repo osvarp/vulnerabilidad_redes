@@ -79,9 +79,9 @@ def checkFrankWolfeRandom( seed:int, iterations:int, dim : int, density:float, d
 def evaluateSolution( fname:str, epsilon:float=1e-6, maxIter:int=float("inf"),calcBounds:bool=True,update:bool=False ):
 	G=readFile( fname+"_net.tntp" );
 	obj = Objective()
-	obj.dem = read_tripsTntp(fname)
+	obj.dem = read_tripsTntp(fname+"_trips.tntp")
 
-	raw_bestFlow = read_flowTntp( fname, len(G.adj) )
+	raw_bestFlow = read_flowTntp( fname+"_flow.tntp", len(G.adj) )
 	bestFlow = [0 for _ in range(len(G.edg))]
 	for u in range(len(G.adj)):
 		for eind in G.adj[u]:
@@ -102,10 +102,23 @@ def evaluateSolution( fname:str, epsilon:float=1e-6, maxIter:int=float("inf"),ca
 	cflow, cit = conjugate_frankWolfe(G, listOD, epsilon=epsilon, maxIter=maxIter, testing=True)
 	ctime = time.time() -start_time
 
+	"""
+	ref_flow=[]
+	for u in range(len(G.adj)):
+		for e in G.adj[u]:
+			v = G.edg[e]
+			ref_flow.append((u+1,v+1,cflow[e],bestFlow[e],G.cap[e]))
+	ref_flow.sort()
+	for u,v,my_f,bst_f,cap in ref_flow:
+		print(u,v,my_f,bst_f, abs(my_f-bst_f),cap)"""
+	
+	fw_res = objectiveFunctionVal(flow,G)
+	cfw_res = objectiveFunctionVal(cflow,G)
+	bst_res = objectiveFunctionVal(bestFlow,G)
 	tdata = [
-	("Frank-Wolfe",objectiveFunctionVal(flow,G), ftime,it),
-	("Conjugate Frank-Wolfe",objectiveFunctionVal(cflow,G), ctime,cit),
-	("Optimal solution",objectiveFunctionVal(bestFlow,G),-1,-1)
+	("Frank-Wolfe",abs(fw_res-bst_res)/bst_res ,fw_res, ftime,it),
+	("Conjugate Frank-Wolfe",abs(cfw_res-bst_res)/bst_res, cfw_res, ctime,cit),
+	("Optimal solution",-1,bst_res,-1,-1)
 	]
 	if ( calcBounds ):
 		if(update):print("Inicia maxMin best sol...",file=stderr)
@@ -122,7 +135,7 @@ def evaluateSolution( fname:str, epsilon:float=1e-6, maxIter:int=float("inf"),ca
 		tmp = lambda x: "%.6f"%(x) if type(x)==float else ("%.6f _ %.6f"%(x[0],x[1])if type(x)==tuple else str(x))
 		printTable( [("Demand",15),("Best bounds",33),("FW bounds",33),("CFW bounds",33)], data, title="Resultados convergencia (conjugate)frank-wolfe",fun=tmp,numerated=False )
 		print()
-	printTable([("Algoritmo",30),("function value",30),("tiempo",25),("iteraciones",20)], tdata,title="Tiempos de los algoritmos usados")
+	printTable([("Algoritmo",30),("ratio to best",30),("function value",30),("tiempo",25),("iteraciones",20)], tdata,title="Tiempos de los algoritmos usados")
 	print()
 
 if __name__ == "__main__":
@@ -132,11 +145,11 @@ if __name__ == "__main__":
 	#fname = "..\\data\\graph\\Anaheim" # Anaheim
 	epsilon = 1e-8
 	maxIter = float("inf")
-	maxIter = 60
+	maxIter = 600
 	update=True
 	
 	evaluateSolution( fname, epsilon=epsilon, maxIter=maxIter, calcBounds=False,update=update )
 	
-	checkFrankWolfeRandom( seed=seed, iterations=5, dim=20, density=40,densOD=5, epsilon=epsilon, updates=update, maxIter=500 );
+	#checkFrankWolfeRandom( seed=seed, iterations=5, dim=20, density=40,densOD=5, epsilon=epsilon, updates=update, maxIter=500 );
 	#printAllMaxMinCostDif()
 	pass

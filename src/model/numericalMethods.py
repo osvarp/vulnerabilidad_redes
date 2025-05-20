@@ -105,10 +105,10 @@ def minimizeMerge( mainFlow:list[float], guessFlow:list[float], preflow:list[flo
 	"""
 	if ( type(beta)==int ):
 		poly = buildFirstDerivativePolynomial( mainFlow, guessFlow, preflow, G );
-		derPoly=buildSecondDerivativePolynomial( mainFlow, guessFlow, preflow, G );
-		#intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, preflow, G )
 		fun = lambda gamma: evaluatePolynomial( gamma, poly )
+		derPoly=buildSecondDerivativePolynomial( mainFlow, guessFlow, preflow, G );
 		derFun = lambda gamma: evaluatePolynomial( gamma, derPoly )
+		#intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, preflow, G )
 		#intFun = lambda gamma: evaluatePolynomial( gamma, intPoly )
 	else:
 		fun = lambda gamma: iterative_firstDerivative( mainFlow, guessFlow, preflow,G, gamma )

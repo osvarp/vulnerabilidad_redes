@@ -20,7 +20,7 @@ def change( inname:str, outname:str ):
 		act = f.readline().strip();
 	assert( dim!=-1 and links!=-1 );
 	with open(outname,"w") as out:
-		print("""<NUMBER OF ZONES> 24											
+		mess1="""<NUMBER OF ZONES> 24											
 <NUMBER OF NODES> 24											
 <FIRST THRU NODE> 1											
 <NUMBER OF LINKS> 76	
@@ -33,17 +33,24 @@ def change( inname:str, outname:str ):
 ~ 1 carril por sentido ( 2000 capacidad )
 
 ~	init_node	term_node	capacity	length	free_flow_time	b	power	speed	toll	link_type	;
-			""",file=out)
+			"""
+		mess2="""<NUMBER OF ZONES> 1
+<NUMBER OF NODES> 9
+<FIRST THRU NODE> 1						
+<NUMBER OF LINKS> 28
+<ORIGINAL HEADER>
+<END OF METADATA>
+~ 	Init node 	Term node 	Capacity 	Length 	Free Flow Time 	B	Power	Speed limit 	Toll 	Type;"""
+		print(mess2,file=out)
 
 		act = f.readline().split();
 		for _ in range(links):
 			while ( len(act) < 10 or '~' in act[0] ): act = f.readline().split();
 			initNode,termNode=list(map(int,act[:2]))
 			capacity,length,freeFlowTime,b,power,speed,toll,linkType=list(map(float,act[2:10]))
-			freeFlowTime /= 100; capacity /= 10;
-			#print("%2d %2d"%(initNode,termNode),"->","%.8f"%(freeFlowTime*0.15/(capacity**4)))
-			#capacity = 1800
-			length = freeFlowTime*60# asumo 60 km/h
+			#freeFlowTime /= 100;
+			#print("%2d %2d"%(initNode,termNode),"->","%.8f"%(freeFlowTime*0.15/(capacity**4)))			
+			length = freeFlowTime*60# asumo 60 (km/h) * (h) = km
 			print("%2d %2d %f %f %f %f %f %f %f %f ;"%(
 				initNode,termNode,capacity,length,freeFlowTime,b,power,speed,toll,linkType
 				),file=out)
@@ -51,5 +58,5 @@ def change( inname:str, outname:str ):
 			
 			#print(initNode,termNode)
 			act = f.readline().split()
-change("data\\graph\\SiouxFalls_net.tntp",
-	"data\\graph\\corr_siouxFalls_net.tntp")
+#change("data\\graph\\SiouxFalls_net.tntp", "data\\graph\\corr_siouxFalls_net.tntp")
+change("data\\graph\\grid_3x3_net.tntp","data\\graph\\grid_3x3_net.tntp")

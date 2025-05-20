@@ -93,7 +93,8 @@ def calcGap( costMatrix:list[float], flowMatrix:list[float], guessMatrix:list[fl
 	for eind in range(len(flowMatrix)):
 		fullCost += costMatrix[eind]*flowMatrix[eind]
 		aonCost += costMatrix[eind]*guessMatrix[eind]
-	return 0 if fullCost == 0 else abs(fullCost-aonCost)/fullCost;
+	gap = 0 if fullCost == 0 else abs(fullCost-aonCost)/fullCost;
+	return gap
 
 def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[float]=None, epsilon:float=1e-6, maxIter:int=float("inf"), testing:bool=False ):
 	"""
@@ -133,7 +134,7 @@ def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[float]=None, epsilon:
 	relative_gap = float("inf")
 	gamma = float("inf") # es importante añadirlo a las condiciones, pues cuando gamma==0, el flujo no vuelve a cambiar
 	counter=0
-	while ( not epsilon >= relative_gap and gamma > 0 and counter < maxIter ):
+	while ( not epsilon >= relative_gap and counter < maxIter and gamma > 0 ):
 		# resuelvo el subproblema lineal de minimizacion
 		costMatrix = getCostMatrix(G,flowMatrix,preflow)
 		guessMatrix = minimizationOracle( G, costMatrix, listOD );

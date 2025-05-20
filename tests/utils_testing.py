@@ -20,12 +20,15 @@ Estoy probando los archivos en src\\utils
 """
 import matplotlib.pyplot as plt
 import random
+import time
 
 import __init__
 from utils.geometryPrimitives import *
 from utils.randomDistributions import *
 from utils.scenarioSampling import *
 from testing_utilities import *
+from utils.sum_master import *
+from utils.visualization import printTable
 
 
 #################################################################################################
@@ -224,9 +227,35 @@ def testIntegerScenarioCoding( iterations:int, dim:int, density:float, tope:int,
 				assert( mImpedancia[u][v] > 0 );
 	print( "Por parte del integer-coding: Estamos bien" );
 
+def test_sum(n, seed=None):
+	if ( seed != None ): random.seed( seed );
+	summ = [random.uniform(-2,11) for _ in range(n)];
+	import math
+	summ = [(-1)**i/(2*i+1) for i in range(n)]
+	neut = neutral_sum(); tree = tree_sum(); kah = kahan_sum();
+	tn = time.time()
+	for act in summ: neut.add(act);
+	tn = time.time()-tn
+
+	tt = time.time()
+	for act in summ: tree.add(act);
+	tt = time.time()-tt
+
+	tk = time.time()
+	for act in summ: kah.add(act);
+	tk = time.time()-tk
+	#import dis
+	#dis.dis(kah.add)
+	#print(neut.retrieve()==kah.retrieve())
+	printTable([("Metodo",12),("valor",24),("tiempo",22)],
+		[("Neutral","%.18f"%(neut.retrieve()),float(tn)),
+		("Tree","%.18f"%(tree.retrieve()),float(tt)),
+		("Kahan","%.18f"%(kah.retrieve()),float(tk)),
+		("fsum","%.18f"%(math.fsum(summ)),"?")],title="Comparacion metodos sumatorias",numerated=False)
 
 if __name__=="__main__":
-	seed = 334535435;
+	seed = 3234;
+	test_sum(10**6, seed=seed)	
 
 	testRandomPolygonPoint( 500, seed=seed );
 	testRadialPoint( Point( 10,-10 ), 2, 1000,seed=seed );

@@ -9,8 +9,9 @@ import sys
 import __init__
 from utils.network import Graph, Objective
 from utils.randomDistributions import *
-from caseGeneration.comp_maker import strategy_maker
+from caseGeneration.comp_maker import strategy_maker, preflow_maker
 from utils.visualization import readFile, read_tripsTntp
+from model.networkIndex_model import scenario_index
 
 myFile="..\\..\\data\\graph\\corr_siouxFalls_net.tntp"
 myFile_preflow="..\\..\\data\\graph\\SiouxFalls_trips.tntp"
@@ -30,10 +31,12 @@ def find_inversions( d1, d2, tol:float ) -> tuple[list[tuple[int]]]:
 				res.append( ((ii,jj),(i,j),min(df1,df2)) );
 	return res;
 
+
 ##################################################################################################
 #################################### Logistica vs. social ########################################
 ##################################################################################################
-from model.networkIndex_model import scenario_index
+
+
 def o_test(G,obj):
 	dim=len(G.adj); edim=len(G.edg);
 	cantArcos = 1
@@ -139,8 +142,9 @@ def fast_vis_3( G:Graph, obj:Objective, data, tol:float, disp_am:int=2  )->bool:
 ####################################### Generic stuff ############################################
 ##################################################################################################
 
-def case_maker( G, obj ):
-	obj.dem=[] # reset the demand
+def case_maker( G, obj, preflow_case=False ):
+	if ( preflow_case ): obj.predem=[]
+	else: obj.dem=[] # reset the demand
 	dim:int=len(G.adj)
 	personaPorCamion = 28000/45;
 
@@ -148,36 +152,52 @@ def case_maker( G, obj ):
 	##  camion * (persona/camion) = persona
 	hh =  5 * personaPorCamion
 	dist_prob = UniformDistribution(hh*3/2,hh)
-	beta=0.9
+	beta=0.8
 	raw_delay=0
+
+	dist_prob = UniformDistribution(200, 300)
 	
 	mat_dist = [[0 for _ in range(dim)] for _ in range(dim)]
 	for u in range(dim):
 		for e in G.adj[u]:
 			v = G.edg[e];
 			mat_dist[u][v] = G.dist[e]
-	mat_dem = strategy_maker( mat_dist, n, dist_prob, beta,epsilon=1e-12 );
+	if ( preflow_case ):
+		mat_dem = preflow_maker( mat_dist, dist_prob, beta, epsilon=1e-12 );
+	else:
+		mat_dem = strategy_maker( mat_dist, n, dist_prob, beta,epsilon=1e-12 );
 	for o in range(dim):
 		for d in range(dim):
-			if ( mat_dem[o][d] > 0 ): obj.add_trip(o,d,demand=mat_dem[o][d],delay=raw_delay);
+			if ( mat_dem[o][d] > 1e-6 ):
+				if ( preflow_case ):
+					obj.add_pretrip(o,d,demand=mat_dem[o][d])
+				else:
+					obj.add_trip(o,d,demand=mat_dem[o][d],delay=raw_delay);
 
-def case_display( G, obj ):
+def case_display( G, obj, preflow_case=True ):
 	out =[]
-	for u,v,dem,delay in obj.dem:
-		out.append("%d %d %f %f" % ( u+1, v+1, dem,delay ))
+	if ( not preflow_case ):
+		for u,v,dem,delay in obj.dem:
+			out.append("%d %d %f %f" % ( u+1, v+1, dem,delay ))
+	else:
+		for u,v,dem in obj.predem:
+			out.append("%d %d %f" % ( u+1, v+1, dem ))
 	print( str(len(out))+"\n"+"\n".join(out) )
 
-def meine_interactor( do, previs, tol:float, preflow=True, ask:bool=True):
+def meine_interactor( do, previs, tol:float, read_trip=True, preflow_case=False, ask:bool=True):
 	global myFile, myFile_preflow
 	G=readFile(myFile)
-	raw_obj = read_tripsTntp(myFile_preflow) if preflow else []
+	raw_obj = read_tripsTntp(myFile_preflow) if read_trip else []
 	obj = Objective()
 	for o,d,dem in raw_obj:
-		obj.add_pretrip(o,d,dem)
+		if ( not preflow_case ):
+			obj.add_pretrip(o,d,dem)
+		else:
+			obj.add_trip(o,d,dem, 0 )
 
 	flag=False; cnt=0;
 	while ( not flag ):
-		case_maker(G,obj)
+		case_maker(G,obj,preflow_case=preflow_case)
 		ans = do(G, obj )
 		#print(len(dat1),len(dat2))
 		if ( previs(G,obj,ans,tol) ):
@@ -189,25 +209,35 @@ def meine_interactor( do, previs, tol:float, preflow=True, ask:bool=True):
 			else:
 				rr = True;
 			if ( rr ):
-				case_display(G,obj)
+				case_display(G,obj,preflow_case=preflow_case)
 
 		print("Terminamos el caso %d."%(cnt),file=sys.stderr)
 		cnt += 1;
 
-def refining_case( do, previs, tol:float = 0.1, disp_am:int=2,preflow=True):
+def refining_case( do, previs, tol:float = 0.1, disp_am:int=2,preflow_case=True,read_trip=True):
 	global myFile;
 	G=readFile(myFile);
 	n = int(sys.stdin.readline().strip());
-	raw_obj = read_tripsTntp(myFile_preflow) if preflow else []
+	raw_obj = read_tripsTntp(myFile_preflow) if read_trip else []
 	obj = Objective()
 	for o,d,dem in raw_obj:
-		obj.add_pretrip(o,d,dem)
+		if ( preflow_case ):
+			obj.add_trip(o,d,dem, 0)
+		else:
+			obj.add_pretrip(o,d,dem)
 	for _ in range(n):
-		u,v,Dem,delay=sys.stdin.readline().split();
+		if ( preflow_case ):
+			u,v,Dem=sys.stdin.readline().split();
+		else:
+			u,v,Dem,delay=sys.stdin.readline().split();
 		u,v=int(u)-1,int(v)-1;
-		Dem = float(Dem); delay = float(delay);
+		Dem = float(Dem);
+		if ( not preflow_case ):delay = float(delay);
 		# con delay no hago nada todavia
-		obj.add_trip(u,v,demand=Dem,delay=delay)
+		if ( preflow_case ):
+			obj.add_pretrip(u,v,demand=Dem)
+		else:
+			obj.add_trip(u,v,demand=Dem,delay=delay)
 		#print(u+1+1,v+1+1,Dem,delay)
 	dat = do(G,obj)
 	#print(dat)
@@ -224,15 +254,22 @@ if __name__=="__main__":
 	tol=0.01; 
 	#tol=0
 	paral=False
-	preflow=False
+	
+	preflow_case=True
+	read_trip=True
+
+	#myFile="..\\..\\data\\graph\\corr_siouxFalls_net.tntp"
+	#myFile_preflow="..\\..\\data\\graph\\SiouxFalls_trips.tntp"
+	myFile="..\\..\\data\\graph\\grid_3x3_net.tntp"
+	myFile_preflow="..\\..\\data\\graph\\grid_3x3_trips.tntp"
 
 	###############################
 	##### logistic vs. social #####
 	###############################
-	#refining_case( o_test,fast_vis_cas, tol=tol,disp_am=disp_am)
-	#meine_interactor( o_test,fast_vis_cas,tol=tol,ask=ask )
+	refining_case( o_test,fast_vis_cas, tol=tol,disp_am=disp_am,preflow_case=preflow_case,read_trip=read_trip)
+	#meine_interactor( o_test,fast_vis_cas,tol=tol,ask=ask,preflow_case=preflow_case,read_trip=read_trip )
 	###############################
 	#### flow vs. prev vs. AoN ####
 	###############################
-	#refining_case( fpaon_cmp_test,fast_vis_3, tol=tol,disp_am=disp_am,preflow=preflow)
-	meine_interactor( fpaon_cmp_test,fast_vis_3,tol=tol,ask=ask,preflow=preflow )
+	#refining_case( fpaon_cmp_test,fast_vis_3, tol=tol,disp_am=disp_am,preflow_case=preflow_case,read_trip=read_trip)
+	#meine_interactor( fpaon_cmp_test,fast_vis_3,tol=tol,ask=ask,preflow_case=preflow_case,read_trip=read_trip )

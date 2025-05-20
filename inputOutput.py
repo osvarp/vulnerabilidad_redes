@@ -130,7 +130,8 @@ def read_preflow( fname:str, dim:int, indat:Data ) -> list[list[float]]:
 	elif ( "disperse" in fname ):
 		n = int(myGetLine()[0]);
 		for _ in range(n):
-			u,v,demand=map(int,myGetLine());
+			u,v,demand=myGetLine();
+			u = int(u)-1; v=int(v)-1; demand = float(demand);
 			indat.add_pretrip( u, v, demand )
 	elif ( fname == "null"):
 		pass
@@ -175,6 +176,10 @@ def main( maxIter:int=float("inf"),paral:bool=True,epsilon:float=1e-6,prnt:int=1
 		print("aplicamos el modelo operacional",costTypes)
 		data = md.operational_allCombination( scenario, cantArcos )
 		g_disp = cantArcos==1
+		res=0;
+		for o,d,demand in indat.Obj.predem:
+			res += demand;
+		print("Demanda total",res)
 	elif ( model == 1 ):
 		print("aplicamos el modelo de vulnerabilidad")
 		data = md.vulnerability_allCombination( cantArcos )
@@ -182,7 +187,7 @@ def main( maxIter:int=float("inf"),paral:bool=True,epsilon:float=1e-6,prnt:int=1
 	elif ( model == 2 ):
 		g_disp =True;
 		#inter = "social" if len(costTypes)==2 else "logistico";
-		inter = "0"
+		inter = "2"
 		#inter = "flowMod"
 		#inter+="_0"
 
@@ -227,8 +232,8 @@ if __name__ == "__main__":
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
-	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
-	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
+	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
+	thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 
 	node_position = read_nodeTntp( "data\\graph\\SiouxFalls_node.tntp", 24)
 	
