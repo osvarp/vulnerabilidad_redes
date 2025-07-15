@@ -11,7 +11,6 @@ No he terminado de hacer el pyproject.toml
 Hace falta mirar una licencia.
 
 # Mejoras posibles para el codigo
-* Los metodos de visualizacion que existian ya no funcionan muy bien con el cambio de representacion del grafo (ahora nomas falta lo de excel)
 *  En utils\visualization.py estoy usando dos librerias distintas para hacer la interfaz con excel. Debo quedarme con solo una porque eso esta raro.
 * ¿Hacer pruebas unitarias de lo que ocurre en utils\pathAlgorithms.py?
 * Me parece un poco extraño el funcionamiento del argumento 'obj' de 'dijkstra' en utils\pathAlgorithm.py

@@ -47,7 +47,18 @@ class Data:
 		"""
 		self._node_assert( u );
 		self._node_assert( v );
-	def _prevAddition_assert( struct:dict[tuple[int,int],int], u:int, v:int, str_name:str="dict" ):
+	def _prevAddition_assert( struct:dict[tuple[int,int],int], u:int, v:int, str_name:str="dict" )->None:
+		""" Verifies if the (u,v) edge's index is in 'struct'.
+		
+		:param struct: A map VxV->(index of the edge on self.G or self.Obj)
+		:type struct: dict[tuple[int,int],int]
+		:param u: A node of the graph
+		:type u: int
+		:param v: A node of the graph
+		:type v: int
+		:param str_name: The name of the 'struct' we are checking to be used on the error message
+		:type str_name: str
+		"""
 		assert (u,v) in struct, "Error: %s -> (%d,%d) isn't in the data." %(str_name,u,v)
 	################################# .tntp interfaces ####################################
 	def read_netTntp( self, filename:str ):
@@ -145,127 +156,57 @@ class Data:
 		"""
 		self.add_dedge( u,v,t0=t0,dist=dist,cap=cap,rt=rt );
 		self.add_dedge( v,u,t0=t0,dist=dist,cap=cap,rt=rt );
-	def updd_t0( self, u:int, v:int, t0:float ):
-		""" Updates the free-flow time (t0) of the directed edge (u,v).
-		This function assumes the (u,v) edge is already added. However, in this version (0.0.1) 
-			that's not important.
+	def upd_dedge(self,u:int,v:int,t0:float=None,dist:float=None,cap:float=None,rt:float=None)->None:
+		""" Updates the free-flow time (t0), distance(dist),capacity(cap) and rehabilitation time(rt) 
+		of the directed edge (u,v). If one of the optional parameters is None, then the function
+		will not update the corresponding value (it will remain as is).
+
+		This function assumes the (u,v) edge is already added.
 		
 		:param u: The starting vertex.
 		:type u: int, [0,graph_size)
 		:param v: The ending vertex.
 		:type u: int, [0,graph_size)
 		:param t0: The free-flow time of the (u,v) edge.
-		:type t0: float
-		"""
-		self._edge_assert( u,v )
-		Data._prevAddition_assert( self._to_eind, u, v, "edge/route")
-		eind = self._to_eind[u,v]
-		self.G.t0[eind] = t0;
-	def upd_t0( self, u:int, v:int, t0:float ):
-		""" Updates the free-flow time (t0) of the undirected edge (u,v).
-		This function assumes the (u,v) edge is already added. However, in this version (0.0.1) 
-			that's not important.
-		
-		:param u: One of the vertex endpoints.
-		:type u: int, [0,graph_size)
-		:param v: One of the vertex endpoints.
-		:type u: int, [0,graph_size)
-		:param t0: The free-flow time of the (u,v) edge.
-		:type t0: float
-		"""
-		self.updd_t0( u, v, t0 )
-		self.updd_t0( v, u, t0 )
-	def updd_dist( self, u:int, v:int, dist:float ):
-		""" Updates the distance (dist) of the directed edge (u,v).
-		This function assumes the (u,v) edge is already added. However, in this version (0.0.1) 
-			that's not important.
-		
-		:param u: The starting vertex.
-		:type u: int, [0,graph_size)
-		:param v: The ending vertex.
-		:type u: int, [0,graph_size)
+		:type t0: float, optional
 		:param dist: The distance of the (u,v) edge.
 		:type dist: float, optional
-		"""
-		self._edge_assert( u,v )
-		Data._prevAddition_assert( self._to_eind, u, v, "edge/route")
-		eind = self._to_eind[u,v]
-		self.G.dist[eind] = dist;
-	def upd_dist( self, u:int, v:int, dist:float ):
-		""" Updates the distance (dist) of the undirected edge (u,v).
-		This function assumes the (u,v) edge is already added. However, in this version (0.0.1) 
-			that's not important.
-		
-		:param u: One of the vertex endpoints.
-		:type u: int, [0,graph_size)
-		:param v: One of the vertex endpoints.
-		:type u: int, [0,graph_size)
-		:param dist: The distance of the (u,v) edge.
-		:type dist: float, optional
-		"""
-		self.updd_dist( u, v, dist )
-		self.updd_dist( v, u, dist )
-	def updd_cap( self, u:int, v:int, cap:float ):
-		""" Updates the capacity (vehicles/time) of the directed edge (u,v).
-		This function assumes the (u,v) edge is already added. However, in this version (0.0.1) 
-			that's not important.
-		
-		:param u: The starting vertex.
-		:type u: int, [0,graph_size)
-		:param v: The ending vertex.
-		:type u: int, [0,graph_size)
 		:param cap: The capacity (vehicles/time) of the (u,v) edge.
 		:type cap: float, optional
+		:param rt: The time needed for the (u,v) edge to be restablished.
+		:type rt: float, optional
 		"""
 		self._edge_assert( u,v )
 		Data._prevAddition_assert( self._to_eind, u, v, "edge/route")
 		assert ( cap != 0 ), "The capacity of the edge can't be 0.";
+
 		eind = self._to_eind[u,v]
-		self.G.cap[eind] = cap;
-	def upd_cap( self, u:int, v:int, cap:float ):
-		""" Updates the capacity (vehicles/time) of the undirected edge (u,v).
-		This function assumes the (u,v) edge is already added. However, in this version (0.0.1) 
-			that's not important.
+		if ( to is not None ): self.G.t0[eind] = t0;
+		if (dist is not None): self.G.dist[eind] = dist;
+		if ( cap is not None): self.G.cap[eind] = cap;
+		if ( rt is not None ): self.G.rt[eind] = rt;
+	def upd_edge(self,u:int,v:int,t0:float=None,dist:float=None,cap:float=None,rt:float=None)->None:
+		""" Updates the free-flow time (t0), distance(dist),capacity(cap) and rehabilitation time(rt) 
+		of the undirected edge (u,v). If one of the optional parameters is None, then the function
+		will not update the corresponding value (it will remain as is).
+
+		This function assumes the (u,v) edge is already added.
 		
 		:param u: One of the vertex endpoints.
 		:type u: int, [0,graph_size)
 		:param v: One of the vertex endpoints.
 		:type u: int, [0,graph_size)
+		:param t0: The free-flow time of the (u,v) edge.
+		:type t0: float, optional
+		:param dist: The distance of the (u,v) edge.
+		:type dist: float, optional
 		:param cap: The capacity (vehicles/time) of the (u,v) edge.
 		:type cap: float, optional
-		"""
-		self.updd_cap( u, v, cap )
-		self.updd_cap( v, u, cap )
-	def updd_rt( self, u:int, v:int, rt:float ):
-		""" Updates the rehabilitation time (rt) of the directed edge (u,v).
-		This function assumes the (u,v) edge is already added. However, in this version (0.0.1) 
-			that's not important.
-		
-		:param u: The starting vertex.
-		:type u: int, [0,graph_size)
-		:param v: The ending vertex.
-		:type u: int, [0,graph_size)
 		:param rt: The time needed for the (u,v) edge to be restablished.
 		:type rt: float, optional
 		"""
-		self._edge_assert( u,v )
-		Data._prevAddition_assert( self._to_eind, u, v, "edge/route")
-		eind = self._to_eind[u,v]
-		self.G.rt[eind] = rt;
-	def upd_rt( self, u:int, v:int, rt:float ):
-		""" Updates the rehabilitation time (rt) of the undirected edge (u,v).
-		This function assumes the (u,v) edge is already added. However, in this version (0.0.1) 
-			that's not important.
-		
-		:param u: One of the vertex endpoints.
-		:type u: int, [0,graph_size)
-		:param v: One of the vertex endpoints.
-		:type u: int, [0,graph_size)
-		:param rt: The time needed for the (u,v) edge to be restablished.
-		:type rt: float, optional
-		"""
-		self.updd_rt( u, v, rt )
-		self.updd_rt( v, u, rt )
+		self.upd_dedge( u, v, t0=t0,dist=dist,cap=cap,rt=rt )
+		self.upd_dedge( v, u, t0=t0,dist=dist,cap=cap,rt=rt )
 	# Objective
 	def add_trip( self, u:int, v:int, dem:float=0, delay:float=0 ):
 		""" Adds a trip going from node u to node v (u~>v). This data models
@@ -301,8 +242,7 @@ class Data:
 		self.Obj.add_pretrip( u, v, predem )
 	def upd_dem( self, u:int, v:int, dem:float ):
 		""" Updates the product demand (dem) of the trip from node u to node v (u~>v).
-		This function assumes the (u~>v) trip is already added. However, in this version (0.0.1) 
-			that's not important.
+		This function assumes the (u~>v) trip is already added.
 
 		:param u: The starting vertex.
 		:type u: int, [0,graph_size)
@@ -317,8 +257,7 @@ class Data:
 		self.Obj.dem[tind] = ( self.Obj.dem[tind][0], self.Obj.dem[tind][1], dem, self.Obj.dem[tind][3] );
 	def upd_delay( self, u:int, v:int, delay:float ):
 		""" Updates the delay of the trip from node u to node v (u~>v).
-		This function assumes the (u~>v) trip is already added. However, in this version (0.0.1) 
-			that's not important.
+		This function assumes the (u~>v) trip is already added.
 
 		:param u: The starting vertex.
 		:type u: int, [0,graph_size)
@@ -333,8 +272,7 @@ class Data:
 		self.Obj.dem[tind] = ( self.Obj.dem[tind][0], self.Obj.dem[tind][1], self.Obj.dem[tind][2], delay );
 	def upd_predem( self, u:int, v:int, predem:float ):
 		""" Updates the vehicle pre-demand of the system on the trip from node u to node v (u~>v).
-		This function assumes the (u~>v) trip is already added. However, in this version (0.0.1) 
-			that's not important.
+		This function assumes the (u~>v) trip is already added.
 
 		:param u: The starting vertex.
 		:type u: int, [0,graph_size)
@@ -445,7 +383,7 @@ class Model():
 			ind += 1
 			if ( "priv" in costTypes ):
 				res["priv"] = val[ind]
-			assert( ind == len(costTypes) ), "Error: the value that entered Data._filter_costType is weird."
+			assert( ind == len(costTypes)+(1 if len(val)==4 else 0) ), "Error: the value that entered Data._filter_costType is weird."
 		return res;
 	def _node_assert( self, nd:int ):
 		""" Verifies if the value nd represents a valid node
@@ -504,6 +442,25 @@ class Model():
 			else:
 				val[ind] = Model._filter_costType( raw_val[ind], costTypes=self._costTypes )
 		return val;
+	def _set_constants( self )-> None:
+		""" Loads the constants to be used by the model on the different modules
+		that uses them.
+
+		Note: this method I'm using may generate issues if there are multiple experiments
+			with different constants running concurrently????
+		"""
+		import model.networkCost_model
+		model.networkCost_model.toneladaPorCamion = self._toneladaPorcamion;
+		model.networkCost_model.costoPorToneladaPorKm = self._costoPorToneladaPorKm
+		model.networkCost_model.personaPorCamion = self._personaPorCamion
+		model.networkCost_model.equivalenciaCamionAuto = self._equivalenciaCamionAuto
+		model.networkCost_model.VSTV=self._VSTV;
+		model.networkCost_model.DeprivationFunction=self._DeprivationFunction
+
+		import model.functionsAndFormulas
+		model.functionsAndFormulas.beta=self._beta;
+		model.functionsAndFormulas.alpha=self._alpha;
+		
 
 	################################# model interface ###########################################
 
@@ -517,7 +474,7 @@ class Model():
 		:return: A dictionary that maps the cost tag {'transp'->,'logi'->,'priv'->) to it's value.
 		:rtype: dict[str,float]
 		"""
-		self._scenario_assert(scenario)
+		self._scenario_assert(scenario); self._set_constants();
 		raw_val = costoTotalSistema( self._sdata.G.edg_subgraph(set(scenario)), self._sdata.Obj, maxIter=self._maxIter, 
 							epsilon=self._epsilon, algorithm=self._algorithm, allData=True );
 		return self._refine_values([raw_val]);
@@ -532,9 +489,9 @@ class Model():
 		:return: A structure ( scenario, {'index'->,'transp'->,'logi'->,'priv'->} ).
 		:rtype: tuple[list[tuple[int,int]],dict[str,float]]
 		"""
-		self._scenarios_assert(scenario)
+		self._scenarios_assert(scenario);  self._set_constants();
 		person_dem = self._sdata.Obj.dem
-		self._sdata.Obj.dem = list(map(lambda x: (x[0],x[1],x[2]/self._personaPorCamion,x[3])))
+		self._sdata.Obj.dem = list(map(lambda x: (x[0],x[1],x[2]/self._personaPorCamion,x[3]),self._sdata.Obj.dem))
 		raw_val = scenario_index( self._sdata.G, self._sdata.Obj, scenario, maxIter=self._maxIter, 
 							epsilon=self._epsilon, algorithm=self._algorithm, 
 							paral=self._paralel, toIndex=self._costTypes, allData = True );
@@ -551,7 +508,7 @@ class Model():
 					for each X subset of scenario such that |X|=arc_am
 		:rtype: tuple[list[tuple[int,int]],dict[str,float]]
 		"""
-		self._scenario_assert(scenario)
+		self._scenario_assert(scenario);  self._set_constants();
 		raw_val = allComb.operational_allCombination( self._sdata.G, self._sdata.Obj, scenario, arc_am,
 				maxIter=self._maxIter,epsilon=self._epsilon,algorithm=self._algorithm,toIndex=self._costTypes,paral=self._paralel,allData=True )
 		return self._refine_values( raw_val );
@@ -563,7 +520,8 @@ class Model():
 					for each X subset of the edges such that |X|=arc_am
 		:rtype: tuple[list[tuple[int,int]],dict[str,float]]
 		"""
-		raw_val = allComb.vulnerability_allCombination( self._sdata.G, self._sdata.Obj, scenario, arc_am,
+		self._set_constants();
+		raw_val = allComb.vulnerability_allCombination( self._sdata.G, self._sdata.Obj, arc_am,
 				maxIter=self._maxIter,epsilon=self._epsilon,algorithm=self._algorithm,toIndex=self._costTypes,paral=self._paralel,allData=True )
 		return self._refine_values( raw_val );
 	def UE_assignment( self, scenario:list[tuple[int,int]] ) -> list[int]:
@@ -578,6 +536,7 @@ class Model():
 		from model.frank_wolfe import frank_wolfe
 		from model.conjFrankWolfe import conjugate_frankWolfe
 		from model.networkCost_model import demand_joiner
+		self._set_constants();
 		if ( self._algorithm == "FW" ): UE_solver = lambda G,od: frank_wolfe(G,od,maxIter=self._maxIter,epsilon=self._epsilon)
 		elif( self._algorithm == "CFW" ): UE_solver= lambda G, od: conjugate_frankWolfe(G,od, maxIter=self._maxIter,epsilon=self._epsilon)
 		elif ( self._algorithm == "min-dist"): UE_solver=lambda G,od: frank_wolfe(G,od,maxIter=-1)
@@ -590,7 +549,14 @@ class Model():
 		Gtmp = self._sdata.G.edg_subgraph(set(scenario))
 		flow = UE_solver( Gtmp, demand_joiner( truck_dem, self._sdata.Obj.predem ) )
 		return flow,Gtmp
-	############################################ constants ########################################
+	############################################ setters ########################################
+	def set_data( self, data:Data ):
+		""" Sets the data in which the model will run.
+
+		:param data: contains information on the graph, the demand, and the preload of the system.
+		:type data: Data (the class defined above)
+		"""
+		self._sdata=data
 	def set_algorithm( self, algorithm:str ):
 		""" Sets the algorithm to solve the User Equilibrium (UE) subproblem.
 		Currently on version (0.0.1), the available algorithms are:
