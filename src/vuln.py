@@ -181,7 +181,7 @@ class Data:
 		assert ( cap != 0 ), "The capacity of the edge can't be 0.";
 
 		eind = self._to_eind[u,v]
-		if ( to is not None ): self.G.t0[eind] = t0;
+		if ( t0 is not None ): self.G.t0[eind] = t0;
 		if (dist is not None): self.G.dist[eind] = dist;
 		if ( cap is not None): self.G.cap[eind] = cap;
 		if ( rt is not None ): self.G.rt[eind] = rt;
@@ -383,7 +383,6 @@ class Model():
 			ind += 1
 			if ( "priv" in costTypes ):
 				res["priv"] = val[ind]
-			assert( ind == len(costTypes)+(1 if len(val)==4 else 0) ), "Error: the value that entered Data._filter_costType is weird."
 		return res;
 	def _node_assert( self, nd:int ):
 		""" Verifies if the value nd represents a valid node

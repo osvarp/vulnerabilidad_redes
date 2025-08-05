@@ -148,7 +148,7 @@ def read_scenario( fname:str, dim:int, indat:Data ):
 			u,v,reh_time = myGetLine()
 			u=int(u)-1; v=int(v)-1; reh_time=float(reh_time)
 
-			indat.updd_rt( u, v, reh_time )
+			indat.upd_dedge( u, v, rt=reh_time )
 			scenario.append( (u,v) )
 	else:
 		print("Error: no se sabe leer el escenario:",fname)
@@ -226,7 +226,7 @@ if __name__ == "__main__":
 	maxIter=float("inf")
 	maxIter=10000
 	allData = True
-	paral = False
+	paral = True
 	costTypes={'logi','priv'}
 	costTypes={'logi'}
 

@@ -6,7 +6,8 @@ Las implementaciones para que el modelo pueda calcular los indices de vulnerabil
 """
 from utils.network import Graph, Objective
 from model.networkCost_model import costoTotalSistema, personaPorCamion
-from multiprocessing import Process,Queue
+#from multiprocessing import Process,Queue
+import multiprocessing
 
 def calc_scenarios_cost( G:Graph, obj:Objective, scenarios, maxIter:int, epsilon:float, algorithm:str):
 	"""
@@ -19,19 +20,19 @@ def calc_scenarios_cost( G:Graph, obj:Objective, scenarios, maxIter:int, epsilon
 		ret_val = costoTotalSistema( G.edg_subgraph(set(scen)), obj, maxIter=maxIter,epsilon=epsilon,algorithm=algorithm );
 		res.append( (scen,ret_val) );
 	return res;
-
+"""
 def costoTotalSistema_paral( G:Graph,obj:Objective,scen,maxIter:int,epsilon:float,algorithm:str, q:Queue ):
-	"""
-	El unico proposito de esta funcion es retornarle a 'calc_scenarios_cost_paral' 
-		mediante la cola de multiprocessing.Queue los datos computados en el caso
-	"""
+	
+	#El unico proposito de esta funcion es retornarle a 'calc_scenarios_cost_paral' 
+	#	mediante la cola de multiprocessing.Queue los datos computados en el caso
+	
 	ret_val = costoTotalSistema( G, obj, maxIter=maxIter,epsilon=epsilon,algorithm=algorithm );
 	q.put( (scen,ret_val) );
 def calc_scenarios_cost_paral( G:Graph, obj:Objective, scenarios, maxIter:int, epsilon:float, algorithm:str):
-	"""
-	Utiliza multiprocessing para paralelizar las invocaciones a 'costoTotalSistema' y de esta manera
-		evaluar los costes de todos los escenarios
-	"""
+	
+	#Utiliza multiprocessing para paralelizar las invocaciones a 'costoTotalSistema' y de esta manera
+	#	evaluar los costes de todos los escenarios
+	
 	q = Queue();
 	proc = []
 	for scen in scenarios:
@@ -43,7 +44,23 @@ def calc_scenarios_cost_paral( G:Graph, obj:Objective, scenarios, maxIter:int, e
 	res = []
 	while ( not q.empty() ):
 		res.append( q.get() )
-	return res;
+	return res;"""
+class calc_scenarios_cost_paral:
+	"""
+	El unico proposito de esta clase es poder paralelizar con
+		multiprocessing.pool
+	Lo hago de esta manera, pues no permite paralelizar hacerlo con funciones locales
+	"""
+	def __init__(self, G:Graph, obj:Objective, scenarios, maxIter:int, epsilon:float, algorithm:str):
+		self.G=G; self.obj=obj; self.scenarios=scenarios;self.maxIter=maxIter;self.epsilon=epsilon;self.algorithm=algorithm;
+	def calc_cost(self,scen):
+		ret_val=costoTotalSistema( self.G.edg_subgraph(set(scen)), self.obj, maxIter=self.maxIter,epsilon=self.epsilon,algorithm=self.algorithm );
+		return (scen,ret_val)
+	def execute(self):
+		with multiprocessing.Pool() as pool:
+			res=pool.map(self.calc_cost,self.scenarios)
+		res=list(res)
+		return res
 
 def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),epsilon:float=1e-6, algorithm:str="CFW", paral:bool=False, toIndex:set[str]={"transp","logi","priv"}, allData:bool=False ):
 	"""
@@ -102,10 +119,15 @@ def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),
 	G.rt = tmp_rt # regreso estos datos a su lugar
 
 	# reviso como voy a calcular los escenarios
-	my_calc_scenarios_cost = calc_scenarios_cost_paral if ( paral ) else calc_scenarios_cost
+
+	if(paral):
+		tobjcalc=calc_scenarios_cost_paral(G,obj,scenarios,maxIter,epsilon,algorithm)
+		cost_scenarios=tobjcalc.execute()
+	else:
+		cost_scenarios=calc_scenarios_cost( G, obj, scenarios, maxIter, epsilon, algorithm );
 	
 	dat = [((),(-1,ret_val[0],ret_val[1],ret_val[2]))] if allData else [];
-	for scen, ret_val in my_calc_scenarios_cost( G, obj, scenarios, maxIter, epsilon, algorithm ):
+	for scen, ret_val in cost_scenarios:
 		costoTotSistemaEscenario = costoTot( ret_val )
 		
 		index = (costoTotSistemaEscenario-costoTotSistemaBase)/costoTotSistemaBase
