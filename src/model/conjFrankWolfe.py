@@ -5,12 +5,19 @@ Descripcion de
 The Stiff is Moving - Conjugate Direction Frank-Wolfe Methods with Applications to Traffic Assignment
 
 """
+from typing import Optional
+from sys import maxsize as int_max_size
 from model.frank_wolfe import *
 from model.functionsAndFormulas import evaluateDerBPR
 from model.numericalMethods import minimizeMerge
 from utils.sum_master import sum_abstr
-
-def calculateDirectionMerge( G:Graph, direction:list[list[float]],guessMatrix:list[list[float]], flowMatrix:list[list[float]] ) -> float:
+# TODO: The name of the variable propose some functions att as Matrix and the types
+#       were list[list[float]] but reviewing the code where the function is use, they 
+#       are just list. But I guess it works (?)
+def calculateDirectionMerge(G:Graph,
+                            direction:list[float],
+                            guessMatrix:list[float],
+                            flowMatrix:list[float] ) -> float:
 	"""
 	Notes
 	-----
@@ -18,7 +25,8 @@ def calculateDirectionMerge( G:Graph, direction:list[list[float]],guessMatrix:li
 			de un arco. Tomar en cuenta para ver las dimensiones de las formulas
 		* La hessiana de la funcion de beckmann es una matriz diagonal de segundas derivadas
 	"""
-	nom:float=sum_abstr(); den:float=sum_abstr();
+	# Nom and den aren't floats
+	nom=sum_abstr(); den=sum_abstr();
 	for e in range(len(G.edg)):
 		hess = evaluateDerBPR( flowMatrix[e], G.t0[e], G.cap[e], G.rt[e] )
 		nom += (direction[e]-flowMatrix[e])*(guessMatrix[e]-flowMatrix[e])*hess;
@@ -29,13 +37,32 @@ def calculateDirectionMerge( G:Graph, direction:list[list[float]],guessMatrix:li
 		theta = max( 0, min( 1, nom/den ) )
 	return theta;
 
-def conjugate_frankWolfe( G:Graph, listOD:list[tuple], preflow:list[float]=None, epsilon:float=1e-6, maxIter:int=float("inf"), testing:bool=False ) -> list[float]:
+
+def conjugate_frankWolfe(G:Graph,
+                         listOD:list[tuple],
+                         preflow:Optional[list[float]]=None,
+                         epsilon:float=1e-6,
+                         maxIter:int=int_max_size,
+                         testing:bool=False ) ->  Union[list[float], tuple[list[float], int]]:
 	edim:int = len(G.edg);
 	if ( preflow == None ) : preflow = [0 for _ in range(edim)];
+	frank_wolfe_result = frank_wolfe( G, listOD, preflow=preflow, epsilon=epsilon, maxIter=0 )
+    
+	# TODO: Quiet don't like this type annotation solution, this is because the 
+	# 		frank_wolfe return type...
+	if isinstance(frank_wolfe_result, tuple):
+		flowMatrix = frank_wolfe_result[0]  # Extract just the flow matrix
+	else:
+		flowMatrix = frank_wolfe_result
+	# flowMatrix = frank_wolfe( G, listOD, preflow=preflow, epsilon=epsilon, maxIter=0 )
 
-	flowMatrix = frank_wolfe( G, listOD, preflow=preflow, epsilon=epsilon, maxIter=0 )
 	counter = 0; relative_gap=float("inf"); prev_cero_gamma = 1;
 	while ( counter < maxIter and not epsilon >= relative_gap ):# and prev_cero_gamma < 2 ):
+
+		if isinstance(frank_wolfe_result, tuple):
+			flowMatrix = frank_wolfe_result[0]  
+		else:
+			flowMatrix = frank_wolfe_result
 		costMatrix = getCostMatrix( G, flowMatrix, preflow )
 		guessMatrix = minimizationOracle( G, costMatrix, listOD )
 

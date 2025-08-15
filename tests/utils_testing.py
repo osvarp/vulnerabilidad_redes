@@ -21,6 +21,8 @@ Estoy probando los archivos en src\\utils
 import matplotlib.pyplot as plt
 import random
 import time
+from typing import Optional
+from sys import stderr
 
 import __init__
 from utils.geometryPrimitives import *
@@ -147,7 +149,7 @@ def testExponentialDistribution( lamb:float, threshold:float=0 ):
 
 	plt.show()
 
-def bitTest( dim:int, query:int, tope:int=1e4,seed:int=23253543 ) -> None :
+def bitTest( dim:int, query:int, tope:int=10000,seed:int=23253543 ) -> None :
 	"""
 	Pruebo el BIT (Binary Indexed Tree) implementado en randomDistributions.py
 	Esto lo hago generando queries aleatorias y revisando que para
@@ -165,7 +167,7 @@ def bitTest( dim:int, query:int, tope:int=1e4,seed:int=23253543 ) -> None :
 	"""
 	random.seed( seed )
 	dist = lambda tp: random.randint( 0, tp );
-	arr:float=[ dist(tope) for _ in range(dim) ]; # valores iniciales
+	arr: list[int] = [ dist(tope) for _ in range(dim) ]; # valores iniciales
 	
 	bit = BIT() # cargo el BIT
 	bit.loadArr( arr )
@@ -198,8 +200,7 @@ def bitTest( dim:int, query:int, tope:int=1e4,seed:int=23253543 ) -> None :
 #################################################################################################
 ################################## lo de scenarioSampling #######################################
 #################################################################################################
-
-def testIntegerScenarioCoding( iterations:int, dim:int, density:float, tope:int, seed:int=None, updates:bool=False ) -> None:
+def testIntegerScenarioCoding( iterations:int, dim:int, density:float, tope:int, seed:Optional[int]=None, updates:bool=False ) -> None:
 	"""
 	Pruebo el EdgeCoding de scenarioSampling.py
 	Esto lo hago generando grafos aleatorios (con randomMatrix()) y revisando si

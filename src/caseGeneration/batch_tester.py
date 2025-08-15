@@ -16,7 +16,7 @@ from model.networkIndex_model import scenario_index
 myFile="..\\..\\data\\graph\\corr_siouxFalls_net.tntp"
 myFile_preflow="..\\..\\data\\graph\\SiouxFalls_trips.tntp"
 
-def find_inversions( d1, d2, tol:float ) -> tuple[list[tuple[int]]]:
+def find_inversions( d1, d2, tol:float ) -> list[tuple[tuple[int], tuple[int], float]]:
 	ren={}
 	for nm,_ in d1:
 		ren[nm]=len(ren)

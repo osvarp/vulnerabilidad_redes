@@ -10,7 +10,7 @@ import __init__
 from model.functionsAndFormulas import evaluateIntBPR
 from utils.network import Graph
 
-def objectiveFunctionVal( flow:list[list[float]],G:Graph ) -> float:
+def objectiveFunctionVal( flow:list[float],G:Graph ) -> float:
 	edim:int = len(G.edg)
 	res:float =0;
 	for eind in range(edim):
@@ -35,7 +35,7 @@ def randomMatrix( dim:int, density:float, topeInferior:int=meinInf, topeSuperior
  	La matriz cumple que mat[i][i] = 0 para cualquier i valido
  	La matriz cumple que mat[u][v] == 0 o topeInferior <= mat[u][v] <= topeSuperior
 	"""
-	mat = [ [ 0 for _ in range(dim) ] for _ in range(dim) ];
+	mat = [ [ 0.0 for _ in range(dim) ] for _ in range(dim) ];
 	for row in range(dim):
 		for col in range(dim):
 			if ( random.random()*100 < density ):
@@ -45,7 +45,7 @@ def randomMatrix( dim:int, density:float, topeInferior:int=meinInf, topeSuperior
 		mat[ind][ind] = 0;
 	return mat;
 
-def randomList( dim:int, lower:float=meinInf,upper:float=meinTope ) -> list[list[float]]:
+def randomList( dim:int, lower:float=meinInf,upper:float=meinTope ) -> list[float]:
 	"""
 	Hago una lista con elementos pseudoaleatorios en [lower,upper]
 
@@ -59,10 +59,9 @@ def randomList( dim:int, lower:float=meinInf,upper:float=meinTope ) -> list[list
 	-----
 		* Los números son generados sobre el rango [lower,upper] segun una distribucion uniforme
 	"""
-	res = [random.uniform( lower, upper ) for _ in range(dim)]
-	return res;
+	return [random.uniform( lower, upper ) for _ in range(dim)];
 
-def randomGraph( dim:int, density:float, lower:float=meinInf, upper:float=meinTope ) -> Graph:
+def randomGraph( dim:int, density:float, lower:int=meinInf, upper:int=meinTope ) -> Graph:
 	G = Graph( dim )
 	adj_mat = randomMatrix( dim, density, topeInferior=lower, topeSuperior=upper )
 	for i in range(dim):

@@ -3,7 +3,7 @@ Autor: Oscar Vargas Pabon
 
 second generation (the adjacency list era)
 """
-
+from typing import Optional
 
 class Graph():
 	def __init__( self, dim:int ):
@@ -35,7 +35,14 @@ class Graph():
 		for eind in self.adj[u]:
 			if ( self.edg[eind] == v ): return eind;
 		return -1;
-	def update_dedge( self, u:int, v:int, eind:int=None, t0:float=None, rt:float=None,dist:float=None,cap:float=None ):
+	def update_dedge( self,
+                 	  u: int,
+                      v: int,
+                      eind: Optional[int] = None,
+					  t0: Optional[float] = None,
+					  rt: Optional[float] = None,
+					  dist: Optional[float] = None,
+					  cap: Optional[float] = None):
 		if ( eind==None ): eind = self.find_eind( u, v )
 		if ( t0 != None ): self.t0[eind] = t0
 		if ( rt != None ): self.rt[eind] = rt

@@ -3,13 +3,14 @@ Autor: Oscar Vargas Pabon
 
 Pongo aqui los metodos numericos usados para optimizar la funcion de beckmann
 """
+from sys import maxsize as int_max_size
 from model.functionsAndFormulas import *
 
 #####################################################################################################
 ##################################### Metodos numericos #############################################
 #####################################################################################################
 
-def newtonRaphtonMethod( fun, derFun, epsilon:float=1e-6, maxIter:int=float('inf') ) -> float:
+def newtonRaphtonMethod(fun, derFun, epsilon:float=1e-6, maxIter:int=int_max_size) -> float:
 	"""
 	Aplica el metodo Newton-Raphton para minimizar la funcion de beckmann (hallando un
 	cero en su derivada y aprovechandose que esta es convexa).
@@ -38,7 +39,7 @@ def newtonRaphtonMethod( fun, derFun, epsilon:float=1e-6, maxIter:int=float('inf
 	gamma = max( min( gamma, 1 ), 0 );
 	return gamma;
 
-def bisectionMethod( fun, epsilon:float=1e-6, maxIter:int=float('inf') ) -> float :
+def bisectionMethod( fun, epsilon:float=1e-6, maxIter:int=int_max_size ) -> float :
 	"""
 	Aplica el metodo de la biseccion para minimizar la funcion de beckmann (hallando un
 	cero en su derivada y aprovechandose que esta es convexa).
@@ -65,7 +66,7 @@ def bisectionMethod( fun, epsilon:float=1e-6, maxIter:int=float('inf') ) -> floa
 	gamma = (upperBound+lowerBound)/2;
 	return gamma;
 
-def ternarySearch( fun:list[float], epsilon:float=1e-6, maxIter:int=float('inf') ) -> float:
+def ternarySearch( fun, epsilon:float=1e-6, maxIter:int=int_max_size ) -> float:
 	"""
 	Aplica el metodo de la busqueda ternaria para minimizar la funcion de beckmann.
 
@@ -81,9 +82,8 @@ def ternarySearch( fun:list[float], epsilon:float=1e-6, maxIter:int=float('inf')
 	while ( upperBound-lowerBound >= epsilon and counter < maxIter ):
 		firstThird =  lowerBound + (upperBound-lowerBound)/3;
 		secondThird = upperBound - (upperBound-lowerBound)/3;
-		# calculando las funciones 
-		firstValue = fun( firstThird);
-		secondValue = fun( secondThird);
+		firstValue = fun(firstThird);
+		secondValue = fun(secondThird);
 		# reduciendo el rango
 		if ( firstValue <= secondValue ): upperBound=secondThird;
 		if ( secondValue <= firstValue ): lowerBound = firstThird;
@@ -91,7 +91,7 @@ def ternarySearch( fun:list[float], epsilon:float=1e-6, maxIter:int=float('inf')
 	gamma = (upperBound+lowerBound)/2;
 	return gamma;
 
-def minimizeMerge( mainFlow:list[float], guessFlow:list[float], preflow:list[float],G:Graph, epsilon:float=1e-6, maxIter:int=float("inf") ) -> float:
+def minimizeMerge( mainFlow:list[float], guessFlow:list[float], preflow:list[float],G:Graph, epsilon:float=1e-6, maxIter:int=int_max_size ) -> float:
 	"""
 	Encuentra gamma usando uno de los metodos numericos definidos
 

@@ -4,6 +4,7 @@ Autor: Oscar Vargas Pabon
 Las implementaciones para que el modelo pueda calcular los indices de vulnerabilidad
 	para un conjunto de escenarios a evaluar.
 """
+from sys import maxsize as int_max_size
 from utils.network import Graph, Objective
 from model.networkCost_model import costoTotalSistema, personaPorCamion
 #from multiprocessing import Process,Queue
@@ -62,7 +63,7 @@ class calc_scenarios_cost_paral:
 		res=list(res)
 		return res
 
-def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),epsilon:float=1e-6, algorithm:str="CFW", paral:bool=False, toIndex:set[str]={"transp","logi","priv"}, allData:bool=False ):
+def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=int_max_size,epsilon:float=1e-6, algorithm:str="CFW", paral:bool=False, toIndex:set[str]={"transp","logi","priv"}, allData:bool=False ):
 	"""
 	Parameters
 	----------
@@ -93,7 +94,7 @@ def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),
 		* obj.delay, G.t0, G.rt entran en horas
 		* G.cap entran en autos/hora
 	"""
-	def costoTot( costos:tuple[float] ) -> float:
+	def costoTot( costos:tuple[float, float, float] ) -> float:
 		"""
 		Calcula el costo total de un escenario dados los costos generados por 'costoTotalEscenario'
 		"""
@@ -132,7 +133,7 @@ def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=float('inf'),
 		
 		index = (costoTotSistemaEscenario-costoTotSistemaBase)/costoTotSistemaBase
 		carga = (index, ret_val[0],ret_val[1],ret_val[2]) if allData else index
-
+	# TODO: Not sure about this error
 		dat.append((scen,carga))
 	obj.dem = demCopy;
 	dat.sort( key = lambda act: -act[1][0] if allData else -act[1] ) # para que los de ordenaditos

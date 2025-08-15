@@ -237,7 +237,7 @@ def pointInPolygon( polygon:list[Point], point:Point ) -> bool:
 	res:bool = cnt%2 == 1;
 	return res;
 
-def stabPolygon( polygon:list[Point], knife:Line ) -> tuple[list[Point]] :
+def stabPolygon( polygon:list[Point], knife:Line ) -> tuple[list[Point], list[Point]] :
 	"""
 	Computa los dos poligonos resultantes de 'cortar' 'polygon' por la recta 'knife'
 

@@ -22,12 +22,13 @@ from utils.network import *
 from utils.pathAlgorithm import *
 
 from testing_utilities import *
+from sys import maxsize as int_max_size 
 
 #######################################################################################################
 ############################# probamos la convergencia de frank-wolfe #################################
 #######################################################################################################
 
-def checkFrankWolfeRandom( seed:int, iterations:int, dim : int, density:float, densOD:float, epsilon:float=0.0000001, updates:bool=False, maxIter:int=float('inf') ):
+def checkFrankWolfeRandom( seed:int, iterations:int, dim : int, density:float, densOD:float, epsilon:float=0.0000001, updates:bool=False, maxIter:int=int_max_size ):
 	"""
 	Compara mi implementacion de Frank-Wolfe con las de ZhengLi95 y mateobettini
 
@@ -59,12 +60,24 @@ def checkFrankWolfeRandom( seed:int, iterations:int, dim : int, density:float, d
 		start_time = time.time()
 		matFlow, myIterations = frank_wolfe( G, listOD, epsilon=epsilon, testing = True, maxIter=maxIter );
 		myTime = time.time() - start_time;
-		fw_cv = objectiveFunctionVal( matFlow, G )
+
+		if isinstance(matFlow, float):
+			fw_cv = objectiveFunctionVal([matFlow], G)
+		elif isinstance(matFlow, int):
+			fw_cv = objectiveFunctionVal([float(matFlow)], G)
+		else:
+			fw_cv = objectiveFunctionVal(matFlow, G)
 
 		start_time = time.time()
 		cflow, cIterations =conjugate_frankWolfe(G, listOD, epsilon=epsilon,maxIter=maxIter,testing=True)
 		myTime_conj = time.time() -start_time
-		cfw_cv = objectiveFunctionVal( cflow, G )
+
+		if isinstance(cflow, float):
+			cfw_cv = objectiveFunctionVal([cflow], G)
+		elif isinstance(cflow, int):
+			cfw_cv = objectiveFunctionVal([float(cflow)], G)
+		else:
+			cfw_cv = objectiveFunctionVal(cflow, G)
 
 		tData.append((myIterations,myTime,fw_cv,cIterations,myTime_conj,cfw_cv));
 
@@ -76,7 +89,7 @@ def checkFrankWolfeRandom( seed:int, iterations:int, dim : int, density:float, d
 ############################# comparando con .tntp ##################################################
 #####################################################################################################
 
-def evaluateSolution( fname:str, epsilon:float=1e-6, maxIter:int=float("inf"),calcBounds:bool=True,update:bool=False ):
+def evaluateSolution( fname:str, epsilon:float=1e-6, maxIter:int=int_max_size,calcBounds:bool=True,update:bool=False ):
 	G=readFile( fname+"_net.tntp" );
 	obj = Objective()
 	obj.dem = read_tripsTntp(fname+"_trips.tntp")
@@ -112,15 +125,28 @@ def evaluateSolution( fname:str, epsilon:float=1e-6, maxIter:int=float("inf"),ca
 	for u,v,my_f,bst_f,cap in ref_flow:
 		print(u,v,my_f,bst_f, abs(my_f-bst_f),cap)"""
 	
-	fw_res = objectiveFunctionVal(flow,G)
-	cfw_res = objectiveFunctionVal(cflow,G)
-	bst_res = objectiveFunctionVal(bestFlow,G)
+	if isinstance(flow, float):
+		fw_res = objectiveFunctionVal([flow], G)
+	elif isinstance(flow, int):
+		fw_res = objectiveFunctionVal([float(flow)], G)
+	else:
+		fw_res = objectiveFunctionVal(flow, G)
+
+	if isinstance(cflow, float):
+		cfw_res = objectiveFunctionVal([cflow], G)
+	elif isinstance(cflow, int):
+		cfw_res = objectiveFunctionVal([float(cflow)], G)
+	else:
+		cfw_res = objectiveFunctionVal(cflow, G)
+
+	bst_res = objectiveFunctionVal([float(x) for x in bestFlow], G)
 	tdata = [
 	("Frank-Wolfe",abs(fw_res-bst_res)/bst_res ,fw_res, ftime,it),
 	("Conjugate Frank-Wolfe",abs(cfw_res-bst_res)/bst_res, cfw_res, ctime,cit),
 	("Optimal solution",-1,bst_res,-1,-1)
 	]
 	if ( calcBounds ):
+		# TODO: checkMaxMinCost is not define
 		if(update):print("Inicia maxMin best sol...",file=stderr)
 		bmini,bmaxi=checkMaxMinCost(bestFlow,G,listOD)
 		if(update):print("Inicia maxMin FW...",file=stderr)
@@ -144,7 +170,7 @@ if __name__ == "__main__":
 	#fname = "..\\data\\graph\\Winnipeg" # Winnipeg
 	#fname = "..\\data\\graph\\Anaheim" # Anaheim
 	epsilon = 1e-8
-	maxIter = float("inf")
+	maxIter = int_max_size
 	maxIter = 600
 	update=True
 	
