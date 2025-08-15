@@ -1,12 +1,17 @@
 [project]
-name = "En_progreso"
+name = "vulnerabilidad-redes"
 version = "0.0.1"
 authors = [
 	{ name = "Oscar Vargas Pabon", email = "oscar.vargas2004@outlook.com" },
 ]
-description = "En_progreso"
+description = "Road Network Vulnerability Analysis Tool"
 
 readme = "README.md"
 dependencies = [
-	
+	"numpy>=1.20.0",
+	"scipy>=1.7.0",
+	"matplotlib>=3.5.0",
+	"pyvis>=0.3.0",
+	"openpyxl>=3.0.0",
+	"xlsxwriter>=3.0.0"
 ]
