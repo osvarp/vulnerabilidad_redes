@@ -1,4 +1,6 @@
 #from src.utils.network import *
+import os
+
 def change( inname:str, outname:str ):
 	"""
 	para leer de https://github.com/bstabler/TransportationNetworks
@@ -58,5 +60,5 @@ def change( inname:str, outname:str ):
 			
 			#print(initNode,termNode)
 			act = f.readline().split()
-#change("data\\graph\\SiouxFalls_net.tntp", "data\\graph\\corr_siouxFalls_net.tntp")
-change("data\\graph\\grid_3x3_net.tntp","data\\graph\\grid_3x3_net.tntp")
+#change(os.path.join("data", "graph", "SiouxFalls_net.tntp"), os.path.join("data", "graph", "corr_siouxFalls_net.tntp"))
+change(os.path.join("data", "graph", "grid_3x3_net.tntp"), os.path.join("data", "graph", "grid_3x3_net.tntp"))

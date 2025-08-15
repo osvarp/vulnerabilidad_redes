@@ -9,6 +9,7 @@ Pruebo 2 cosas distintas:
 """
 from sys import stderr
 import time
+import os
 
 import __init__
 
@@ -166,9 +167,9 @@ def evaluateSolution( fname:str, epsilon:float=1e-6, maxIter:int=int_max_size,ca
 
 if __name__ == "__main__":
 	seed = 2165468
-	fname = "..\\data\\graph\\SiouxFalls" #sioux
-	#fname = "..\\data\\graph\\Winnipeg" # Winnipeg
-	#fname = "..\\data\\graph\\Anaheim" # Anaheim
+	fname = os.path.join("..", "data", "graph", "SiouxFalls") #sioux
+	#fname = os.path.join("..", "data", "graph", "Winnipeg") # Winnipeg
+	#fname = os.path.join("..", "data", "graph", "Anaheim") # Anaheim
 	epsilon = 1e-8
 	maxIter = int_max_size
 	maxIter = 600

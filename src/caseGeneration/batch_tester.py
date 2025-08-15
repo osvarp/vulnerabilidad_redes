@@ -5,6 +5,7 @@ La idea de este archivo es de hacer pruebas con casos generados aleatoriamente
 from itertools import combinations
 #https://docs.python.org/3/library/itertools.html#itertools.combinations
 import sys
+import os
 
 import __init__
 from utils.network import Graph, Objective
@@ -13,8 +14,8 @@ from caseGeneration.comp_maker import strategy_maker, preflow_maker
 from utils.visualization import readFile, read_tripsTntp
 from model.networkIndex_model import scenario_index
 
-myFile="..\\..\\data\\graph\\corr_siouxFalls_net.tntp"
-myFile_preflow="..\\..\\data\\graph\\SiouxFalls_trips.tntp"
+myFile = os.path.join("..", "..", "data", "graph", "corr_siouxFalls_net.tntp")
+myFile_preflow = os.path.join("..", "..", "data", "graph", "SiouxFalls_trips.tntp")
 
 def find_inversions( d1, d2, tol:float ) -> list[tuple[tuple[int], tuple[int], float]]:
 	ren={}
@@ -258,10 +259,10 @@ if __name__=="__main__":
 	preflow_case=True
 	read_trip=True
 
-	#myFile="..\\..\\data\\graph\\corr_siouxFalls_net.tntp"
-	#myFile_preflow="..\\..\\data\\graph\\SiouxFalls_trips.tntp"
-	myFile="..\\..\\data\\graph\\grid_3x3_net.tntp"
-	myFile_preflow="..\\..\\data\\graph\\grid_3x3_trips.tntp"
+	#myFile = os.path.join("..", "..", "data", "graph", "corr_siouxFalls_net.tntp")
+	#myFile_preflow = os.path.join("..", "..", "data", "graph", "SiouxFalls_trips.tntp")
+	myFile = os.path.join("..", "..", "data", "graph", "grid_3x3_net.tntp")
+	myFile_preflow = os.path.join("..", "..", "data", "graph", "grid_3x3_trips.tntp")
 
 	###############################
 	##### logistic vs. social #####

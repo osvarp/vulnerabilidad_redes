@@ -235,7 +235,7 @@ if __name__ == "__main__":
 	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
 	thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 
-	node_position = read_nodeTntp( "data\\graph\\SiouxFalls_node.tntp", 24)
+	node_position = read_nodeTntp( os.path.join("data", "graph", "SiouxFalls_node.tntp"), 24)
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 
