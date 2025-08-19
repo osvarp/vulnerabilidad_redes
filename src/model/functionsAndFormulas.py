@@ -38,7 +38,7 @@ def evaluateDerBPR( f:float, t0:float, c:float,RT:float) -> float :
 
 ################################# calculo por polinomio ##################################
 
-def buildBeckmannPolynomial( mainFlow:list[list[float]],guessFlow:list[list[float]], preflow:list[list[float]],G:Graph )->list[float]:
+def buildBeckmannPolynomial( mainFlow:list[float],guessFlow:list[float], preflow:list[float],G:Graph )->list[float]:
 	"""
 	Construye el polinomio en gamma que representa la funcion de beckmann evaluada en xq + gamma*(pq-xq)
 		donde pq es el flujo auxiliar ( guessFlow )
@@ -54,7 +54,7 @@ def buildBeckmannPolynomial( mainFlow:list[list[float]],guessFlow:list[list[floa
 	[c0,c1,...,ck] que representa el polinomio z(x) = c0 + c1*x + ... + ck * x**k
 	"""
 	intPoly=[sum_abstr() for _ in range(beta+2)];
-	dim=len(mainFlow)
+	# dim=len(mainFlow) Never used
 	for eind in range(len(G.edg)):
 		delta = guessFlow[eind] - mainFlow[eind];
 		if ( G.cap[eind] == 0 ):
@@ -67,7 +67,7 @@ def buildBeckmannPolynomial( mainFlow:list[list[float]],guessFlow:list[list[floa
 	intPoly=[act.retrieve() for act in intPoly]
 	return intPoly;
 
-def buildFirstDerivativePolynomial(mainFlow:list[list[float]],guessFlow:list[list[float]],preflow:list[list[float]],G:Graph)->list[float]:
+def buildFirstDerivativePolynomial(mainFlow:list[float],guessFlow:list[float],preflow:list[float],G:Graph)->list[float]:
 	"""
 	Construye el polinomio en gamma que representa la primera derivada de la 
 	funcion de beckmann evaluada en xq + gamma*(pq-xq) donde pq es el flujo auxiliar ( guessFlow )
@@ -95,7 +95,7 @@ def buildFirstDerivativePolynomial(mainFlow:list[list[float]],guessFlow:list[lis
 	poly = [act.retrieve() for act in poly]
 	return poly;
 	
-def buildSecondDerivativePolynomial( mainFlow:list[list[float]], guessFlow:list[list[float]],preflow:list[list[float]],G:Graph )->list[float]:
+def buildSecondDerivativePolynomial( mainFlow:list[float], guessFlow:list[float],preflow:list[float],G:Graph )->list[float]:
 	"""
 	Construye el polinomio en gamma que representa la segunda derivada de la 
 	funcion de beckmann evaluada en xq + gamma*(pq-xq) donde pq es el flujo auxiliar ( guessFlow )
@@ -139,7 +139,7 @@ def evaluatePolynomial( x : float, polynomial : list[float] ):
 
 ############################### calculo iterativo ##############################
 
-def iterative_beckmann( mainFlow:list[list[float]], guessFlow:list[list[float]], preflow:list[list[float]],G:Graph, gamma:float ):
+def iterative_beckmann( mainFlow:list[float], guessFlow:list[float], preflow:list[float],G:Graph, gamma:float ):
 	"""
 	Calcula z(gamma) para algun gamma particular y z es el polinomio de beckmann.
 	Esto lo hace de manera iterativa
@@ -163,7 +163,7 @@ def iterative_beckmann( mainFlow:list[list[float]], guessFlow:list[list[float]],
 		flowDelta = (guessFlow[eind]-mainFlow[eind]);
 		intFun += evaluateIntBPR( mainFlow[eind]+gamma*flowDelta + preflow[eind], G.t0[eind], G.cap[eind],G.rt[eind] )
 	return intFun.retrieve()
-def iterative_firstDerivative( mainFlow:list[list[float]], guessFlow:list[list[float]], preflow:list[list[float]],G:Graph, gamma:float ):
+def iterative_firstDerivative( mainFlow:list[float], guessFlow:list[float], preflow:list[float],G:Graph, gamma:float ):
 	"""
 	Calcula z'(gamma) para algun gamma particular y z es el polinomio de beckmann.
 	Esto lo hace de manera iterativa
@@ -187,7 +187,7 @@ def iterative_firstDerivative( mainFlow:list[list[float]], guessFlow:list[list[f
 		flowDelta = (guessFlow[eind]-mainFlow[eind]);
 		fun += evaluateBPR( mainFlow[eind]+gamma*flowDelta + preflow[eind], G.t0[eind], G.cap[eind],G.rt[eind] ) * flowDelta;
 	return fun.retrieve()
-def iterative_secondDerivative( mainFlow:list[list[float]], guessFlow:list[list[float]], preflow:list[list[float]],G:Graph, gamma:float ):
+def iterative_secondDerivative( mainFlow:list[float], guessFlow:list[float], preflow:list[float],G:Graph, gamma:float ):
 	"""
 	Calcula z''(gamma) para algun gamma particular y z es el polinomio de beckmann.
 	Esto lo hace de manera iterativa

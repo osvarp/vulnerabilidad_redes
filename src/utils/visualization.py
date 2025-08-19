@@ -11,7 +11,6 @@ Realiza la salida con:
 	* A un dibujo del grafo con openPyvis
 """
 from sys import stdin
-import math
 
 # para manejar distintos tipos de output
 from pyvis.network import Network
@@ -74,7 +73,7 @@ def readFile( name:str ) -> Graph:
 		act = f.readline().split()
 	return G
 
-def read_nodeTntp(fileName:str, dim:int, tope:float=1000) -> list[tuple[float]]:
+def read_nodeTntp(fileName:str, dim:int, tope:float=1000) -> list[tuple[float, float]]:
 	"""
 	para leer de https://github.com/bstabler/TransportationNetworks
 	Esto lee archivos _node.tntp que contienen la poscicion de los nodos en el plano
@@ -92,21 +91,25 @@ def read_nodeTntp(fileName:str, dim:int, tope:float=1000) -> list[tuple[float]]:
 	"""
 	f = open(fileName,'r')
 	act = f.readline().split()
-	res = [None for _ in range(dim)]
+	res: list[tuple[float, float] | None] = [None for _ in range(dim)]
 	for _ in range(dim):
 		act = f.readline().split()
 		node, x, y = int(act[0]), float(act[1]), float(act[2])
 		res[node-1] = (x,y)
 	mx,my,mnx,mny=float("-inf"),float("-inf"),float("inf"),float("inf")
-	for x, y in res:
+	for item in res:
+		if item is None:
+			continue
+		x, y = item
 		mx = max( mx, x )
 		mnx = min(mnx,x)
 		my= max(my,y)
 		mny=min(mny,y)
 	mdif = max(abs(mx-mnx),abs(my-mny))
 	ratio = tope/mdif
-	res = list(map(lambda tp: (tp[0]*ratio,tp[1]*ratio),res))
-	return res;
+	res = [ (tp[0]*ratio, tp[1]*ratio) for tp in res if tp is not None ]
+	return res
+
 def myReadLine_ccc(f):
 	act = f.readline()
 	if ( act == '' ): act = None;
@@ -350,7 +353,7 @@ def create_clean_xlsx( fileName:str, sheetName:str ) :
 	workbook.save( fileName ); # guarda el workbook
 
 
-def writeTable( fileName:str, dat:list[list[str]], strt:tuple[int,int],sheetName:str="_",tableName:str="",indexation:bool=False ) -> None:
+def writeTable( fileName:str, dat:list[list[int]], strt:tuple[int,int],sheetName:str="_",tableName:str="",indexation:bool=False ) -> None:
 	"""
 	Escribe la tabla 'tableName' con los datos en 'dat', en la sheet 'sheetName' y el archivo 'fileName'.
 		Todo esto lo comienza desde (strt[0],strt[1]) siendo la esquina superior derecha de la tabla

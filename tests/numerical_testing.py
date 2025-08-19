@@ -16,7 +16,6 @@ import random
 import time
 from scipy import optimize
 
-import __init__
 
 from model.frank_wolfe import *
 from model.functionsAndFormulas import *
@@ -80,7 +79,7 @@ def checkMinimizeMergeRandom( seed:int, iterations:int, dim : int, density:float
 ######################### probamos la parte del polinomio que construýo ###############################
 #######################################################################################################
 
-def calcIterativeZ( mainFlow:list[list[float]], guessFlow:list[list[float]], preflow:list[list[float]],G:Graph, gamma:float ):
+def calcIterativeZ( mainFlow:list[float], guessFlow:list[float], preflow:list[float],G:Graph, gamma:float ):
 	"""
 	Calcula z, z' y z'' para algun gamma
 	Esto lo hace de manera iterativa

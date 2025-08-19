@@ -61,6 +61,7 @@ Notas:
 
 import os
 from sys import path
+from sys import maxsize as int_max_size
 # https://stackoverflow.com/questions/5137497/find-the-current-directory-and-files-directory
 dir_path = os.path.dirname(os.path.realpath(__file__))
 """path.insert(0, dir_path+'\\src' );
@@ -82,7 +83,7 @@ from utils.network import Graph, Objective
 
 from utils.visualization import *
 
-def read_graph( fname:str, dim:int, indat:Data ) -> Graph:
+def read_graph( fname:str, dim:int, indat:Data ):
 	if ( ".tntp" in fname ):
 		indat.read_netTntp( fname );
 	elif( ".xlsx" in fname ):
@@ -116,8 +117,7 @@ def read_distStrat( fname:str, dim:int,indat:Data ):
 			indat.add_trip( u,v,dem=demand,delay=delay )
 	else:
 		print("Error: no se sabe leer la estrategia")
-
-def read_preflow( fname:str, dim:int, indat:Data ) -> list[list[float]]:
+def read_preflow( fname:str, dim:int, indat:Data ):
 	if (".tntp" in fname ):
 		indat.read_tripsTntp(fname,demand=False)
 	elif( ".xlsx" in fname ):
@@ -154,7 +154,7 @@ def read_scenario( fname:str, dim:int, indat:Data ):
 		print("Error: no se sabe leer el escenario:",fname)
 	return scenario
 node_position=[]
-def main( maxIter:int=float("inf"),paral:bool=True,epsilon:float=1e-6,prnt:int=1,allData:bool=False,model:int=0, costTypes={"priv","logi"} ):
+def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1,allData:bool=False,model:int=0, costTypes={"priv","logi"} ):
 	global node_position
 	dim, cantArcos = map(int,myGetLine());
 	indat = Data(dim)
@@ -235,7 +235,7 @@ if __name__ == "__main__":
 	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
 	thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 
-	node_position = read_nodeTntp( "data\\graph\\SiouxFalls_node.tntp", 24)
+	node_position = read_nodeTntp( os.path.join("data", "graph", "SiouxFalls_node.tntp"), 24)
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 

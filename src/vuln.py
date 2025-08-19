@@ -3,11 +3,13 @@ Autor: Oscar Vargas Pabon
 
 API
 """
+from sys import maxsize as int_max_size
 from utils.network import Graph, Objective
 from utils.visualization import read_nodeTntp, readFile as read_netTntp, read_tripsTntp
 from model.networkIndex_model import scenario_index
 from model.networkCost_model import costoTotalSistema
 import model.allCombinations as allComb
+from typing import Optional
 class Data:
 	""" This class englobes all the system data required by the model.
 	It includes data related to the Graph, the product Demand and the systems preDemand.
@@ -26,7 +28,8 @@ class Data:
 		self._to_pind:dict[tuple[int,int],int] = {}; #para hallar rapido el indice del par OD de la precarga
 		self.G = Graph( size );
 		self.Obj = Objective();
-		self.nodePosition = []
+		# Fixing typos...
+		self.nodePosition: list[tuple[float, float]] = []
 
 	############################### utilities and asserts ###########################
 
@@ -47,6 +50,8 @@ class Data:
 		"""
 		self._node_assert( u );
 		self._node_assert( v );
+	
+	@staticmethod
 	def _prevAddition_assert( struct:dict[tuple[int,int],int], u:int, v:int, str_name:str="dict" )->None:
 		""" Verifies if the (u,v) edge's index is in 'struct'.
 		
@@ -156,7 +161,7 @@ class Data:
 		"""
 		self.add_dedge( u,v,t0=t0,dist=dist,cap=cap,rt=rt );
 		self.add_dedge( v,u,t0=t0,dist=dist,cap=cap,rt=rt );
-	def upd_dedge(self,u:int,v:int,t0:float=None,dist:float=None,cap:float=None,rt:float=None)->None:
+	def upd_dedge(self,u:int,v:int,t0:Optional[float]=None,dist:Optional[float]=None,cap:Optional[float]=None,rt:Optional[float]=None)->None:
 		""" Updates the free-flow time (t0), distance(dist),capacity(cap) and rehabilitation time(rt) 
 		of the directed edge (u,v). If one of the optional parameters is None, then the function
 		will not update the corresponding value (it will remain as is).
@@ -185,7 +190,7 @@ class Data:
 		if (dist is not None): self.G.dist[eind] = dist;
 		if ( cap is not None): self.G.cap[eind] = cap;
 		if ( rt is not None ): self.G.rt[eind] = rt;
-	def upd_edge(self,u:int,v:int,t0:float=None,dist:float=None,cap:float=None,rt:float=None)->None:
+	def upd_edge(self,u:int,v:int,t0:Optional[float]=None,dist:Optional[float]=None,cap:Optional[float]=None,rt:Optional[float]=None)->None:
 		""" Updates the free-flow time (t0), distance(dist),capacity(cap) and rehabilitation time(rt) 
 		of the undirected edge (u,v). If one of the optional parameters is None, then the function
 		will not update the corresponding value (it will remain as is).
@@ -299,8 +304,9 @@ class Data:
 		"""
 		self._node_assert( nd );
 		if ( self.nodePosition == [] ):
-			self.nodePosition = [(0,0) for _ in range(len(self.G.t0))]
-		self.nodePosition[nd] = (x,y)
+			# Fixing typos...
+			self.nodePosition = [(0.0, 0.0) for _ in range(len(self.G.t0))]
+		self.nodePosition[nd] = (x, y)
 
 class Model():
 	""" This class is the interface with the model.
@@ -313,7 +319,7 @@ class Model():
 		* Some of the model.networkCost_model constants are'nt yet translated
 		* the stuff on model.allCombinations has no interface yet
 	"""
-	def __init__( self, system_data:Data, algorithm:str="CFW",maxIter:int=float("inf") ,epsilon:float=1e-6,paralel:bool=False, costTypes:set[str] = {"transp","logi","priv"}, allData:bool=False):
+	def __init__( self, system_data:Data, algorithm:str="CFW",maxIter:int=int_max_size ,epsilon:float=1e-6,paralel:bool=False, costTypes:set[str] = {"transp","logi","priv"}, allData:bool=False):
 		""" Constructor method
 
 		:param system_data: Has all the information on the graph and objectives.
@@ -356,7 +362,8 @@ class Model():
 		self._alpha = 0.15;
 		self._beta = 4;
 	############################## utilities and asserts ##############################
-	def _filter_costType( val, costTypes:set[str]={"transp","logi","priv"} ):
+	@staticmethod
+	def _filter_costType(val, costTypes:set[str]={"transp","logi","priv"} ):
 		""" Filters all elements not included in costTypes and builds the answer.
 		It assumes that val is either (scenario,(index,transp,logi,priv)) or that val is
 			(transp,logi,priv). It leaves both scenario and index untouched on it's case,
@@ -424,7 +431,7 @@ class Model():
 		"""
 		for scenario in scenarios:
 			self._scenario_assert( scenario )
-	def _refine_values( self, raw_val:list[tuple] ):
+	def _refine_values( self, raw_val):
 		""" Transforms from a list of values as the model's function drops the answers
 				to a dictionary based output
 		:param raw_val: The output as the model returns it [(scenario,index,transp,logi,priv),...]
@@ -434,13 +441,18 @@ class Model():
 					transport and index costs by keys in a dictionary
 		:rtype: list[tuple[list[tuple],dict[str,float]]]
 		"""
-		val = [ None for _ in range(len(raw_val)) ]
+		# Fixing typos: Initialize empty list instead of pre-filling with None
+		if not isinstance(raw_val, list):
+			raw_val = [raw_val]
+
+		val = []  
 		for ind in range(len(raw_val)):
 			if ( self._allData ):
-				val[ind] = Model._filter_costType( raw_val[ind] );
+				filtered_val = Model._filter_costType( raw_val[ind] )
 			else:
-				val[ind] = Model._filter_costType( raw_val[ind], costTypes=self._costTypes )
-		return val;
+				filtered_val = Model._filter_costType( raw_val[ind], costTypes=self._costTypes )
+			val.append(filtered_val)  
+		return val
 	def _set_constants( self )-> None:
 		""" Loads the constants to be used by the model on the different modules
 		that uses them.
@@ -475,8 +487,10 @@ class Model():
 		"""
 		self._scenario_assert(scenario); self._set_constants();
 		raw_val = costoTotalSistema( self._sdata.G.edg_subgraph(set(scenario)), self._sdata.Obj, maxIter=self._maxIter, 
-							epsilon=self._epsilon, algorithm=self._algorithm, allData=True );
-		return self._refine_values([raw_val]);
+							epsilon=self._epsilon, algorithm=self._algorithm);
+		#  allData was not define in the function
+		#    , allData=True );
+		return self._refine_values([raw_val])[0];
 	def calculate_scenarioIndex( self, scenario:list[list[tuple]] ):
 		""" Calculates the index of multiple scenarios.
 		In the case allData is False, it will filter all costs not in costTypes.
@@ -523,7 +537,9 @@ class Model():
 		raw_val = allComb.vulnerability_allCombination( self._sdata.G, self._sdata.Obj, arc_am,
 				maxIter=self._maxIter,epsilon=self._epsilon,algorithm=self._algorithm,toIndex=self._costTypes,paral=self._paralel,allData=True )
 		return self._refine_values( raw_val );
-	def UE_assignment( self, scenario:list[tuple[int,int]] ) -> list[int]:
+	def UE_assignment( self, scenario:list[tuple[int,int]] ) :
+		# TODO: What is the return type of this fucntions?
+		# -> list[int]:
 		""" Assigns the vehicle flow (trucks are transformed to automobiles).
 		Note: I'm not sure if this should stay in the interface, though ill use
 				it for some tests.
@@ -539,7 +555,7 @@ class Model():
 		if ( self._algorithm == "FW" ): UE_solver = lambda G,od: frank_wolfe(G,od,maxIter=self._maxIter,epsilon=self._epsilon)
 		elif( self._algorithm == "CFW" ): UE_solver= lambda G, od: conjugate_frankWolfe(G,od, maxIter=self._maxIter,epsilon=self._epsilon)
 		elif ( self._algorithm == "min-dist"): UE_solver=lambda G,od: frank_wolfe(G,od,maxIter=-1)
-		else: assert False, "Algorithm not recognized: %s" %(algorithm)
+		else: assert False, "Algorithm not recognized: %s" %(self._algorithm)
 		# Nota: joinedDemand transforms to autos the demand of obj.dem
 
 		truck_dem = []; # I need to transform from person to truck

@@ -33,12 +33,12 @@ class BIT():
 	__tree : contiene la información del arbol
 	"""
 	def __init__( self, n:int=0 ):
-		self.__tree = [ 0 for _ in range( n+1 ) ]
+		self.__tree = [ 0.0 for _ in range( n+1 ) ]
 	def loadArr( self, arr:list ) -> None:
 		"""
 		Carga un arreglo en tiempo O(n) donde n:=len(arr). Esto cambia las dimensiones de __tree
 		"""
-		self.__tree = [ 0 for _ in range(len(arr)+1) ];
+		self.__tree = [ 0.0 for _ in range(len(arr)+1) ];
 		for i in range(1,len(arr)+1):
 			self.__tree[i] += arr[i-1];
 			nxt:int = i + (i&(-i));
@@ -167,6 +167,7 @@ class PolygonRandomPoint(Distribution):
 	__bit : un BIT con las areas de los triangulos
 	__randomTriangleChooser : Una distribucion uniforme que me permite escojer un triangulo del __bit.
 	"""
+	@staticmethod
 	def triangleRandomPoint( p1:Point, p2:Point,p3:Point ) -> Point:
 		"""
 		Dado p1,p2,p3 que representan un triangulo, computo un punto aleatorio que llace dentro.

@@ -7,11 +7,19 @@ Has algorithms on paths that are used in many parts
 	find the sum of all simple paths between 'u' and 'v' -> pathSumBetween
 """
 
+from typing import Optional 
+from utils.network import Graph
 from heapq import heappush, heappop
 # https://docs.python.org/3/library/heapq.html
 
 
-def dijkstra( G:list[list[int]], edg:list[int], w:list[float], s : int, obj:set[int]={-1} ) -> tuple[list[float],list[int]]:
+
+def dijkstra(
+	G: list[list[int]],
+	edg: list[int],
+	w: list[float],
+	s: int,
+	obj: set[int] = {-1}) -> tuple[list[float], list[Optional[tuple[int, int]]], list[int]]:
 	"""
 	Parameters
 	----------
@@ -35,7 +43,7 @@ def dijkstra( G:list[list[int]], edg:list[int], w:list[float], s : int, obj:set[
 	"""
 	if ( type(obj) == int ): obj = {obj}; # para que funcione tambien con enteros
 
-	pi = [ None for _ in range(len(G)) ];
+	pi: list[Optional[tuple[int, int]]] = [ None for _ in range(len(G)) ];
 	dist = [ float("inf") for _ in range(len(G)) ];
 	depth = [0 for _ in range(len(G))];
 	dist[s] = 0;
@@ -56,10 +64,11 @@ def dijkstra( G:list[list[int]], edg:list[int], w:list[float], s : int, obj:set[
 					pi[edge] = (node,eind);
 					depth[edge] = depth[node]+1;
 					heappush( pq, (dist[edge],edge) );
-	return dist,pi, depth;
+	return dist,pi,depth;
 
-
-def floydWarshal( G:list[list[float]] ) -> list[list[float]]:
+# TODO: I am guessing that there is a typo and edg, w are a missing parameters (?) As the 
+# 		documentation implies
+def floydWarshal(G: Graph, edg, w ) -> list[list[float]]:
 	"""
 	Calcula el all-pairs shortest path para el grafo G
 
@@ -73,14 +82,14 @@ def floydWarshal( G:list[list[float]] ) -> list[list[float]]:
 	-------
 	list[list[float]] : una matriz donde dist[u][v] es la distancia minima de 'u' a 'v'
 	"""
-	dim = len(G.adj);
-	dist = [[ float("inf") for _ in range(dim)] for _ in range(dim)]
-	# Genero la matriz con los valores iniciales
+	dim = len(G.adj)
+	dist = [[float("inf") for _ in range(dim)] for _ in range(dim)]
 	for u in range(dim):
 		for eind in G.adj[u]:
-			v = edj[eind]
-			dist[u][v] = w[eind];
-	return floydWarshal_block
+			v = edg[eind]
+			dist[u][v] = w[eind]
+	return floydWarshal_block(dist)
+
 def floydWarshal_block( raw_dist ):
 	dim:int = len(raw_dist)
 	dist = [[raw_dist[i][j] if (raw_dist[i][j]!=0) else float("inf") for j in range(dim)] for i in range(dim)]

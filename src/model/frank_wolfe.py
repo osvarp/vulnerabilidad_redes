@@ -5,13 +5,14 @@ se realiza la implementacion de Frank-Wolfe con funciones BPR
 
 Aqui estan cosas como la implementacion de dijkstra
 """
-
+from sys import maxsize as int_max_size
 from model.numericalMethods import minimizeMerge
 from model.functionsAndFormulas import evaluateBPR
 from utils.pathAlgorithm import dijkstra
 from utils.network import Graph
+from typing import Union, Optional
 
-def minimizationOracle( G:Graph, costMatrix:list[list[float]], listOD:[tuple] ) -> list[float]:
+def minimizationOracle( G:Graph, costMatrix:list[float], listOD:list[tuple] ) -> list[float]:
 	"""
 	Retorna un flujo que minimiza el subproblema lineal de Frank-Wolfe
 
@@ -22,7 +23,7 @@ def minimizationOracle( G:Graph, costMatrix:list[list[float]], listOD:[tuple] ) 
 				los dijkstras funcione, esta debe estar ordenada de manera creciente en los O ( O(i) <= O(i+1) )
 	"""
 	dim:int = len(G.adj); edim:int = len(G.edg);
-	flowMatrix = [0 for _ in range(edim)];
+	flowMatrix = [0.0 for _ in range(edim)];
 
 	def updateBatch( strt:int,end:int ) -> None:
 		"""
@@ -71,14 +72,14 @@ def minimizationOracle( G:Graph, costMatrix:list[list[float]], listOD:[tuple] ) 
 		updateBatch( lst, len(listOD) );
 	return flowMatrix;
 	
-def getCostMatrix( G:Graph, flowMatrix:list[float], preflow:list[float]=None ) -> list[float]:
+def getCostMatrix( G:Graph, flowMatrix:list[float], preflow:Optional[list[float]]=None ) -> list[float]:
 	"""
 	Evalua las funciones BPR segun el flujo y T0.
 	"""
 	edim:int = len(G.edg)
 	if ( preflow == None ): preflow = [0 for _ in range(edim)];
 
-	costMatrix = [ 0 for _ in range(edim)];
+	costMatrix = [ 0.0 for _ in range(edim)];
 	for eind in range(edim):
 		totalFlow = flowMatrix[eind] + preflow[eind];
 		costMatrix[eind] = evaluateBPR( totalFlow, G.t0[eind], G.cap[eind], G.rt[eind] );
@@ -96,7 +97,9 @@ def calcGap( costMatrix:list[float], flowMatrix:list[float], guessMatrix:list[fl
 	gap = 0 if fullCost == 0 else abs(fullCost-aonCost)/fullCost;
 	return gap
 
-def frank_wolfe( G:Graph, listOD:list[tuple], preflow:list[float]=None, epsilon:float=1e-6, maxIter:int=float("inf"), testing:bool=False ):
+# TODO: I don't like the return type of this function, why two type? it would be better to have
+#       only one return type. It is not an error, so...
+def frank_wolfe( G:Graph, listOD:list[tuple], preflow:Optional[list[float]]=None, epsilon:float=1e-6, maxIter:int=int_max_size, testing:bool=False ) -> Union[list[float], tuple[list[float], int]]:
 	"""
 	Aplica el algoritmo Frank-Wolfe para hallar el equilibrio de usuario (UE) segun funciones BPR
 	para el calcular el costo en los arcos.

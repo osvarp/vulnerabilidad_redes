@@ -8,6 +8,7 @@ x-axis:some variable to compare(preflow,flow,delay...)
 """
 import matplotlib.pyplot as plt
 import numpy as np
+import os
 
 import __init__
 from vuln import Data,Model
@@ -90,13 +91,13 @@ def all_edges_plot( dat:Data,mod:Model,ran:tuple[float,float], change_fun,scenar
 
 
 if __name__=="__main__":
-	net_file="..\\data\\graph\\grid_3x3_net.tntp"
-	pre_file="..\\data\\graph\\grid_3x3_trips.tntp"
+	net_file = os.path.join("..", "data", "graph", "grid_3x3_net.tntp")
+	pre_file = os.path.join("..", "data", "graph", "grid_3x3_trips.tntp")
 
 	scenario=[(0,4),(0,1),(0,3),(3,6),(3,4),(1,4),(1,2),(6,7),(2,5),(4,7),(4,5),(4,8),(7,8),(5,8)]
 
-	#net_file="..\\data\\graph\\corr_siouxFalls_net.tntp"
-	#pre_file="..\\data\\graph\\siouxFalls_trips.tntp"
+	#net_file = os.path.join("..", "data", "graph", "corr_siouxFalls_net.tntp")
+	#pre_file = os.path.join("..", "data", "graph", "siouxFalls_trips.tntp")
 	dat=Data()
 	dat.read_netTntp(net_file)
 	dat.read_tripsTntp(pre_file,demand=True)

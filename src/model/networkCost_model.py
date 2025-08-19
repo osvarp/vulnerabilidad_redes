@@ -3,6 +3,7 @@ Autor: Oscar Vargas Pabon
 
 Las implementaciones para que el modelo pueda calcular los costes dado un sistema vial
 """
+from sys import maxsize as int_max_size
 from model.conjFrankWolfe import conjugate_frankWolfe
 from model.frank_wolfe import frank_wolfe, getCostMatrix
 from utils.network import Graph, Objective
@@ -42,11 +43,12 @@ def findTravelTime( G:Graph, timeCost:list[float], listOD:list[tuple] ) -> list[
 	dim:int = len(listOD)
 	if ( dim == 0 ): return [];
 	# calcular el tiempo para ambos
-	travelTime = [ -1 for _ in range(dim)]
+	travelTime = [ -1.0 for _ in range(dim)]
 	lst:int=0; dijks_obj = set()
 	for ind in range(dim+1):
 		if ( ind == dim or listOD[ind][0] != listOD[lst][0] ):#O1!=O2
-			dist,_,_=dijkstra(G.adj,G.edg, timeCost, listOD[lst][0], dijks_obj );
+			# Dijkstra doesn't return three things
+			dist,_,_ =dijkstra(G.adj,G.edg, timeCost, listOD[lst][0], dijks_obj );
 			for ind2 in range(lst,ind):
 				travelTime[ind2] = dist[listOD[ind2][1]]
 			dijks_obj = set(); lst = ind;
@@ -174,7 +176,11 @@ def demand_joiner( listOD:list[tuple], prelistOD:list[tuple] ) -> list[tuple]:
 		i2 += 1;
 	return res;
 
-def costoTotalSistema( G:Graph, obj:Objective, maxIter:int=float('inf'),epsilon:float=1e-6, algorithm:str="CFW" ) -> float:
+def costoTotalSistema( G:Graph,
+                       obj:Objective,
+                       maxIter:int=int_max_size,
+                       epsilon:float=1e-6,
+                       algorithm:str="CFW" ) -> tuple[float,float,float]:
 	"""
 	Parameters
 	----------
@@ -204,9 +210,23 @@ def costoTotalSistema( G:Graph, obj:Objective, maxIter:int=float('inf'),epsilon:
 	else: assert False, "Algorithm not recognized: %s" %(algorithm)
 
 	# Nota: joinedDemand tiene ya transformado a autos la demanda de obj.dem
-	preflow = UE_solver(G, obj.predem )
-	flow = UE_solver( G, demand_joiner( obj.dem, obj.predem ) )
 	# preflow y flow tiene el flujo en autos
+	# Extract flow matrix from potentially different return types
+	preflow_result = UE_solver(G, obj.predem)
+	flow_result = UE_solver(G, demand_joiner(obj.dem, obj.predem))
+
+	if isinstance(preflow_result, tuple):
+		preflow = preflow_result[0] 
+  		# Extract flow matrix from tuple
+	else:
+		preflow = preflow_result
+  		# Already a flow matrix
+
+	if isinstance(flow_result, tuple):
+		flow = flow_result[0]
+  		# Extract flow matrix from tuple
+	else:
+		flow = flow_result   
 
 	# los tiempos por arista (BPR evaluada)
 	preTimeCost = getCostMatrix( G, preflow );
