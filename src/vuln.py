@@ -7,6 +7,7 @@ from sys import maxsize as int_max_size
 from utils.network import Graph, Objective
 from utils.visualization import read_nodeTntp, readFile as read_netTntp, read_tripsTntp
 from model.networkIndex_model import scenario_index
+from config.constants import ModelConfig 
 from model.networkCost_model import costoTotalSistema
 import model.allCombinations as allComb
 from typing import Optional
@@ -319,11 +320,14 @@ class Model():
 		* Some of the model.networkCost_model constants are'nt yet translated
 		* the stuff on model.allCombinations has no interface yet
 	"""
-	def __init__( self, system_data:Data, algorithm:str="CFW",maxIter:int=int_max_size ,epsilon:float=1e-6,paralel:bool=False, costTypes:set[str] = {"transp","logi","priv"}, allData:bool=False):
+	def __init__( self, system_data:Data, config: Optional[ModelConfig] = None, algorithm:str="CFW",maxIter:int=int_max_size ,epsilon:float=1e-6,paralel:bool=False, costTypes:set[str] = {"transp","logi","priv"}, allData:bool=False):
+
 		""" Constructor method
 
 		:param system_data: Has all the information on the graph and objectives.
 		:type system_data: Data
+		:param config: Configuration object with model constants. If None, uses default values.
+		:type config: ModelConfig, optional
 		:param algorithm: Specifies the algorithm used to solve User Equilibrium(UE)
 		:type algorithm: str, An element of {"CFW","FW","min-dist"}
 		:param maxIter: Specifies the amount of iterations of the methods
@@ -341,6 +345,8 @@ class Model():
 		:type allData: bool
 		"""
 		self._sdata:Data = system_data
+		self._config:ModelConfig = config or ModelConfig()
+		self._config.validate()  
 		self._algorithm:str = algorithm
 		self._maxIter:int = maxIter
 		self._epsilon:float = epsilon
@@ -350,17 +356,6 @@ class Model():
 
 		for act in costTypes:
 			assert (act in {"transp","logi","priv"}),"Error: The cost type '%s' is not identified."%(act)
-
-		# taken as in model.networkCost_model
-		self._DeprivationFunction = lambda t : (0.0216255*(t**2) + 0.052425*t + 0.8272)*45
-		self._VSTV = 9000/4366.47
-		self._equivalenciaCamionAuto = 2.5
-		self._personaPorCamion = 28000/45
-		self._costoPorToneladaPorKm = 0.5
-		self._toneladaPorcamion = 28
-		# taken as in model.numericalMethodsAndFunctions
-		self._alpha = 0.15;
-		self._beta = 4;
 	############################## utilities and asserts ##############################
 	@staticmethod
 	def _filter_costType(val, costTypes:set[str]={"transp","logi","priv"} ):
@@ -453,25 +448,6 @@ class Model():
 				filtered_val = Model._filter_costType( raw_val[ind], costTypes=self._costTypes )
 			val.append(filtered_val)  
 		return val
-	def _set_constants( self )-> None:
-		""" Loads the constants to be used by the model on the different modules
-		that uses them.
-
-		Note: this method I'm using may generate issues if there are multiple experiments
-			with different constants running concurrently????
-		"""
-		import model.networkCost_model
-		model.networkCost_model.toneladaPorCamion = self._toneladaPorcamion;
-		model.networkCost_model.costoPorToneladaPorKm = self._costoPorToneladaPorKm
-		model.networkCost_model.personaPorCamion = self._personaPorCamion
-		model.networkCost_model.equivalenciaCamionAuto = self._equivalenciaCamionAuto
-		model.networkCost_model.VSTV=self._VSTV;
-		model.networkCost_model.DeprivationFunction=self._DeprivationFunction
-
-		import model.functionsAndFormulas
-		model.functionsAndFormulas.beta=self._beta;
-		model.functionsAndFormulas.alpha=self._alpha;
-		
 
 	################################# model interface ###########################################
 
@@ -485,9 +461,9 @@ class Model():
 		:return: A dictionary that maps the cost tag {'transp'->,'logi'->,'priv'->) to it's value.
 		:rtype: dict[str,float]
 		"""
-		self._scenario_assert(scenario); self._set_constants();
-		raw_val = costoTotalSistema( self._sdata.G.edg_subgraph(set(scenario)), self._sdata.Obj, maxIter=self._maxIter, 
-							epsilon=self._epsilon, algorithm=self._algorithm);
+		self._scenario_assert(scenario)
+		raw_val = costoTotalSistema(self._sdata.G.edg_subgraph(set(scenario)), self._sdata.Obj, self._config, 
+							maxIter=self._maxIter, epsilon=self._epsilon, algorithm=self._algorithm);
 		#  allData was not define in the function
 		#    , allData=True );
 		return self._refine_values([raw_val])[0];
@@ -502,9 +478,9 @@ class Model():
 		:return: A structure ( scenario, {'index'->,'transp'->,'logi'->,'priv'->} ).
 		:rtype: tuple[list[tuple[int,int]],dict[str,float]]
 		"""
-		self._scenarios_assert(scenario);  self._set_constants();
+		self._scenarios_assert(scenario)
 		person_dem = self._sdata.Obj.dem
-		self._sdata.Obj.dem = list(map(lambda x: (x[0],x[1],x[2]/self._personaPorCamion,x[3]),self._sdata.Obj.dem))
+		self._sdata.Obj.dem = list(map(lambda x: (x[0],x[1],x[2]/self._config.persons_per_truck,x[3]),self._sdata.Obj.dem))
 		raw_val = scenario_index( self._sdata.G, self._sdata.Obj, scenario, maxIter=self._maxIter, 
 							epsilon=self._epsilon, algorithm=self._algorithm, 
 							paral=self._paralel, toIndex=self._costTypes, allData = True );
@@ -521,7 +497,7 @@ class Model():
 					for each X subset of scenario such that |X|=arc_am
 		:rtype: tuple[list[tuple[int,int]],dict[str,float]]
 		"""
-		self._scenario_assert(scenario);  self._set_constants();
+		self._scenario_assert(scenario)
 		raw_val = allComb.operational_allCombination( self._sdata.G, self._sdata.Obj, scenario, arc_am,
 				maxIter=self._maxIter,epsilon=self._epsilon,algorithm=self._algorithm,toIndex=self._costTypes,paral=self._paralel,allData=True )
 		return self._refine_values( raw_val );
@@ -533,7 +509,6 @@ class Model():
 					for each X subset of the edges such that |X|=arc_am
 		:rtype: tuple[list[tuple[int,int]],dict[str,float]]
 		"""
-		self._set_constants();
 		raw_val = allComb.vulnerability_allCombination( self._sdata.G, self._sdata.Obj, arc_am,
 				maxIter=self._maxIter,epsilon=self._epsilon,algorithm=self._algorithm,toIndex=self._costTypes,paral=self._paralel,allData=True )
 		return self._refine_values( raw_val );
@@ -551,7 +526,6 @@ class Model():
 		from model.frank_wolfe import frank_wolfe
 		from model.conjFrankWolfe import conjugate_frankWolfe
 		from model.networkCost_model import demand_joiner
-		self._set_constants();
 		if ( self._algorithm == "FW" ): UE_solver = lambda G,od: frank_wolfe(G,od,maxIter=self._maxIter,epsilon=self._epsilon)
 		elif( self._algorithm == "CFW" ): UE_solver= lambda G, od: conjugate_frankWolfe(G,od, maxIter=self._maxIter,epsilon=self._epsilon)
 		elif ( self._algorithm == "min-dist"): UE_solver=lambda G,od: frank_wolfe(G,od,maxIter=-1)
