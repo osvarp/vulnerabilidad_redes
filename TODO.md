@@ -24,7 +24,7 @@ def _set_constants(self) -> None:
 
 **Action Items**:
 
-- [ ] Fix python 'types'
+- [X] Fix python 'types'
 - [ ] Refactor to use configuration object pattern
 - [ ] Pass constants as parameters instead of global assignments
 - [ ] Update affected modules: `model/networkCost_model.py`, `model/functionsAndFormulas.py`
