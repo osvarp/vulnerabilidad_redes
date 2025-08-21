@@ -25,9 +25,10 @@ def _set_constants(self) -> None:
 **Action Items**:
 
 - [X] Fix python 'types'
-- [ ] Refactor to use configuration object pattern
-- [ ] Pass constants as parameters instead of global assignments
-- [ ] Update affected modules: `model/networkCost_model.py`, `model/functionsAndFormulas.py`
+- [X] Pass constants as parameters instead of global assignments
+- [X] Refactor to use configuration object pattern
+      SOLUTION: I don't think it is necessary. 
+- [X] Update affected modules: `model/networkCost_model.py`, `model/functionsAndFormulas.py`
 - [ ] Test thread safety with multiple Model instances
 
 ---
