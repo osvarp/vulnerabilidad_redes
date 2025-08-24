@@ -213,22 +213,23 @@ def readDisperseOD( dim:int ) -> list[list[float]] :
 ######################################## on standard output #############################################
 #########################################################################################################
 
-def stdoutDatOutput( dat:list[tuple] ) -> None:
+def stdoutDatOutput( dat:list[tuple],title:str="Resultados modelo" ) -> None:
 	"""
 	Imprime a stdout los resultados del modelo (indices, costos, escenarios). Funciona como
 		una interfaz a 'printTable'
+	Esta mas actualizada la de abajo (creo). No recuerdo porque hay dos funciones de esto
 	"""
 	assert(len(dat)>0)
 	if ( type(dat[0][1]) == tuple ):
 		ref_dat = [ (convertPathString(act[0]),act[1][0],act[1][1],act[1][2],act[1][3]) for act in dat ]
 		myfun = lambda act: "%.8f"%(act) if type(act)!=str else act;
 		printTable( [("Scenario",15),("Index",20),("Transport Cost",20),("Logistic Cost",20),("Privation Cost",20)],
-					ref_dat, title="Resultados modelo", fun = myfun);
+					ref_dat, title=title, fun = myfun);
 	else:
 		myfun = lambda act: "%.8f"%(act) if type(act)==float else convertPathString(act)
-		printTable([("Scenario",15),("Index",20)], dat, title="Resultados modelo",fun=myfun)
+		printTable([("Scenario",15),("Index",20)], dat, title=title,fun=myfun)
 
-def stdoutOutput( raw_dat:list[tuple[list[tuple],dict[str,float]]] ) -> None:
+def stdoutOutput( raw_dat:list[tuple[list[tuple],dict[str,float]]],title="Model results" ) -> None:
 	"""
 	Esta funcion esta hecha para imprimir a stdout segun el formato de vuln.py
 	"""
@@ -252,7 +253,7 @@ def stdoutOutput( raw_dat:list[tuple[list[tuple],dict[str,float]]] ) -> None:
 	for j in range(len(key)):
 		if ( key[j] in raw_dat[0][1] ):
 			metaData.append( (prettyStr[j],20) )
-	printTable(metaData,data,title="Model results");
+	printTable(metaData,data,title=title);
 
 def printTable( metaData:list[tuple], data:list[tuple], numerated:bool=False, title:str="", fun=lambda c:c.__str__() ) -> None:
 	"""

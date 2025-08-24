@@ -19,7 +19,7 @@ def vulnerability_allCombination(
     maxIter: int = int_max_size,
     epsilon: float = 1e-6,
     allData: bool = False,
-    algorithm="CFW",
+    algorithm:str="CFW",
     toIndex: set[str] = {"priv", "logi"},
     paral: bool = True):
     """

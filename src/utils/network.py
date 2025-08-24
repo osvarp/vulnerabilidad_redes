@@ -7,8 +7,8 @@ from typing import Optional
 
 class Graph():
 	def __init__( self, dim:int ):
-		self.adj = [[] for _ in range(dim)]
-		self.edg = []
+		self.adj = [[] for _ in range(dim)] # stores the edge index
+		self.edg = [] # stores the node the edge goes to : forall_i v:=edg[adj[u][i]] represents (u,v) in direction u->v
 		self.t0 = []
 		self.rt = []
 		self.dist = []

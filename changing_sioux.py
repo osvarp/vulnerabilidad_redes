@@ -43,7 +43,7 @@ def change( inname:str, outname:str ):
 <ORIGINAL HEADER>
 <END OF METADATA>
 ~ 	Init node 	Term node 	Capacity 	Length 	Free Flow Time 	B	Power	Speed limit 	Toll 	Type;"""
-		print(mess2,file=out)
+		print(mess1,file=out)
 
 		act = f.readline().split();
 		for _ in range(links):
@@ -52,6 +52,7 @@ def change( inname:str, outname:str ):
 			capacity,length,freeFlowTime,b,power,speed,toll,linkType=list(map(float,act[2:10]))
 			#freeFlowTime /= 100;
 			#print("%2d %2d"%(initNode,termNode),"->","%.8f"%(freeFlowTime*0.15/(capacity**4)))			
+			#capacity/=100;
 			length = freeFlowTime*60# asumo 60 (km/h) * (h) = km
 			print("%2d %2d %f %f %f %f %f %f %f %f ;"%(
 				initNode,termNode,capacity,length,freeFlowTime,b,power,speed,toll,linkType
@@ -60,5 +61,5 @@ def change( inname:str, outname:str ):
 			
 			#print(initNode,termNode)
 			act = f.readline().split()
-#change(os.path.join("data", "graph", "SiouxFalls_net.tntp"), os.path.join("data", "graph", "corr_siouxFalls_net.tntp"))
-change(os.path.join("data", "graph", "grid_3x3_net.tntp"), os.path.join("data", "graph", "grid_3x3_net.tntp"))
+change(os.path.join("data", "graph", "SiouxFalls_net.tntp"), os.path.join("data", "graph", "corr_siouxFalls_net.tntp"))
+#change(os.path.join("data", "graph", "grid_3x3_net.tntp"), os.path.join("data", "graph", "grid_3x3_net.tntp"))

@@ -1,0 +1,20 @@
+# dim y cantidad de arcos
+24 1
+
+# grafo
+data\graph\corr_siouxFalls_net.tntp
+#data\graph\SiouxFalls_net.tntp
+
+# estrategia de distribucion
+.txt
+
+2
+2 13 10000 0
+20 13 10000 0
+
+
+# preflujo
+null
+
+# escenario de disrupcion
+null

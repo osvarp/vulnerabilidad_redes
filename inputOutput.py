@@ -83,6 +83,8 @@ from utils.network import Graph, Objective
 
 from utils.visualization import *
 
+from deprecated_stuff.initialModel.interface import pre_model as previous_model
+
 def read_graph( fname:str, dim:int, indat:Data ):
 	if ( ".tntp" in fname ):
 		indat.read_netTntp( fname );
@@ -139,8 +141,10 @@ def read_preflow( fname:str, dim:int, indat:Data ):
 		print("Error: no se sabe leer el preflujo")
 
 def read_scenario( fname:str, dim:int, indat:Data ):
-	rt = [[0 for _ in range(dim)] for _ in range(dim)]
-	if ( ".txt" in fname ):
+	#rt = [[0 for _ in range(dim)] for _ in range(dim)]
+	if("null"==fname):
+		return [];
+	elif ( ".txt" in fname ):
 		n = int(myGetLine()[0])
 		
 		scenario=[]
@@ -209,8 +213,25 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 			fname = "data\\flow_%d_%d_"%(arc[0]+1,arc[1]+1)+inter+".html" if (len(arc)==2) else "data\\flow_base_"+inter+".html"
 			displayPyvis( pv_flow,Gtmp,indat.Obj,node_position=node_position,fileName=fname,displayElement='flow' )
 	elif ( model == 3 ):
-		# el caso actual vs. anterior vs. mindist
-		assert False, "no hecho aun"
+		# el caso actual vs. anterior
+		g_disp=cantArcos==1
+		data_act = md.vulnerability_allCombination( cantArcos )
+		data_prev= previous_model(indat,cantArcos)
+		if(prnt&1==1):
+			tope=6;
+			#tope=len(indat.G.edg)
+			stdoutOutput(data_act[:tope],title="ActualModel results");
+			stdoutOutput(data_prev[:tope],title="PreviousModel results");
+		if(prnt&4==4):
+			excelDatOutput(data_act,sheetname="ActualModel results",fileName="data\\comparison_index.xlsx")
+			excelDatOutput(data_prev,sheetname="PreviousModel results",fileName="data\\comparison_index.xlsx")
+		if(prnt&2==2 and g_disp):
+			displayPyvis(data_act,indat.G,indat.Obj,node_position=node_position,fileName="data\\actualModel.html")
+			displayPyvis(data_prev,indat.G,indat.Obj,node_position=node_position,fileName="data\\previousModel.html")
+
+		#print(data_act)
+		#print(data_prev);
+		return;
 	else:
 		print("Error: no se sabe que modelo aplicar")
 	if (prnt&1==1): stdoutOutput( data )
@@ -228,10 +249,10 @@ if __name__ == "__main__":
 	allData = True
 	paral = True
 	costTypes={'logi','priv'}
-	costTypes={'logi'}
+	#costTypes={'logi'}
 
 	thePrnt=0  ######### thePrnt codigos
-	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
+	#thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
 	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
 	thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 
@@ -239,7 +260,7 @@ if __name__ == "__main__":
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 
-	theModel = 2;
+	theModel = 3;
 	if ( len(argv) >= 3 ): theModel=int(argv[2]);
 
 	main(epsilon=epsilon,maxIter=maxIter,allData=allData,paral=paral,model=theModel,prnt=thePrnt,costTypes=costTypes)

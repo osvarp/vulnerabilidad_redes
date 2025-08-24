@@ -1,0 +1,19 @@
+# dim y cantidad de arcos
+24 1
+
+# grafo
+data\graph\corr_lessCapacity_siouxFalls_net.tntp
+
+# estrategia de distribucion
+.txt
+
+2
+11 24 10000 0
+4 24 10000 0
+
+# preflujo
+null
+
+# escenario de disrupcion
+null
+

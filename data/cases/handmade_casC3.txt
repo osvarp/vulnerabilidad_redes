@@ -1,0 +1,22 @@
+# La mayor diferencia en este caso es (18,20) vs (21,24) y el
+# 	arco (8,7)
+
+# dim y cantidad de arcos
+24 1
+
+# grafo
+data\graph\corr_lessCapacity_siouxFalls_net.tntp
+
+# estrategia de distribucion
+.txt
+
+2
+7 24 10000 0
+8 24 10000 0
+
+# preflujo
+null
+
+# escenario de disrupcion
+null
+
