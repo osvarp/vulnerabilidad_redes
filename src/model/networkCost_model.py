@@ -221,9 +221,9 @@ def costoTotalSistema( G:Graph,
 	obj.order(); # de esto depende la correctitud de algunas funciones (como demand_joiner o cosas de frank_wolfe)
 	dim:int = len(G.adj); edim:int = len(G.edg);
 
-	if ( algorithm == "FW" ): UE_solver = lambda G,od: frank_wolfe(G,od,maxIter=maxIter,epsilon=epsilon)
-	elif( algorithm == "CFW" ): UE_solver= lambda G, od: conjugate_frankWolfe(G,od, maxIter=maxIter,epsilon=epsilon)
-	elif ( algorithm == "min-dist"): UE_solver=lambda G,od: frank_wolfe(G,od,maxIter=-1)
+	if ( algorithm == "FW" ): UE_solver = lambda G,od: frank_wolfe(G,od,maxIter=maxIter,epsilon=epsilon,config=config)
+	elif( algorithm == "CFW" ): UE_solver= lambda G, od: conjugate_frankWolfe(G,od, maxIter=maxIter,epsilon=epsilon,config=config)
+	elif ( algorithm == "min-dist"): UE_solver=lambda G,od: frank_wolfe(G,od,maxIter=-1,config=config)
 	else: assert False, "Algorithm not recognized: %s" %(algorithm)
 
 	# Nota: joinedDemand tiene ya transformado a autos la demanda de obj.dem

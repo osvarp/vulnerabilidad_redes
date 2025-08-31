@@ -158,6 +158,26 @@ def read_scenario( fname:str, dim:int, indat:Data ):
 		print("Error: no se sabe leer el escenario:",fname)
 	return scenario
 node_position=[]
+
+def make_flows(indat:Data, md:Model, scenario,addit:str="",inter:str=""):
+	global node_position
+	dim:int=len(md._sdata.G.adj)
+	for arc in scenario:
+		raw_flow,Gtmp = md.UE_assignment( [arc] )
+		pv_flow=[]; mat_flow = [[0 for _ in range(dim)] for _ in range(dim)]
+		for u in range(dim):
+			for e in Gtmp.adj[u]:
+				v = Gtmp.edg[e];
+				pv_flow.append(([(u,v)],{'flow':raw_flow[e]}))
+				mat_flow[u][v] = raw_flow[e]
+		fname="data\\"+addit+"flow_mat_"+inter+".xlsx"
+		sname="Irrumpe_(%d,%d)"%(arc[0]+1,arc[1]+1) if (len(arc)==2) else "base"
+		create_clean_xlsx(fname,sname)
+		writeTable(fname,mat_flow,(1,1),sheetName=sname,tableName="Flujo del caso "+sname,indexation=True)
+		fname = "data\\"+addit+"flow_%d_%d_"%(arc[0]+1,arc[1]+1)+inter+".html" if (len(arc)==2) else "data\\"+addit+"flow_base_"+inter+".html"
+		displayPyvis( pv_flow,Gtmp,indat.Obj,node_position=node_position,fileName=fname,displayElement='flow' )
+
+
 def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1,allData:bool=False,model:int=0, costTypes={"priv","logi"} ):
 	global node_position
 	dim, cantArcos = map(int,myGetLine());
@@ -198,25 +218,21 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 		print("Aplicamos la version experimental",costTypes,inter);
 		data = md.operational_allCombination( scenario, cantArcos )
 		scenario.append(())
-		for arc in scenario:
-			raw_flow,Gtmp = md.UE_assignment( [arc] )
-			pv_flow=[]; mat_flow = [[0 for _ in range(dim)] for _ in range(dim)]
-			for u in range(dim):
-				for e in Gtmp.adj[u]:
-					v = Gtmp.edg[e];
-					pv_flow.append(([(u,v)],{'flow':raw_flow[e]}))
-					mat_flow[u][v] = raw_flow[e]
-			fname="data\\flow_mat_"+inter+".xlsx"
-			sname="Irrumpe_(%d,%d)"%(arc[0]+1,arc[1]+1) if (len(arc)==2) else "base"
-			create_clean_xlsx(fname,sname)
-			writeTable(fname,mat_flow,(1,1),sheetName=sname,tableName="Flujo del caso "+sname,indexation=True)
-			fname = "data\\flow_%d_%d_"%(arc[0]+1,arc[1]+1)+inter+".html" if (len(arc)==2) else "data\\flow_base_"+inter+".html"
-			displayPyvis( pv_flow,Gtmp,indat.Obj,node_position=node_position,fileName=fname,displayElement='flow' )
+		make_flows(indat,md,scenario,inter=inter)
 	elif ( model == 3 ):
 		# el caso actual vs. anterior
 		g_disp=cantArcos==1
+		
+		scenario=[()];
+		for u in range(len(indat.G.adj)):
+			for eind in indat.G.adj[u]:
+				v=indat.G.edg[eind];
+				scenario.append((u,v))
+		make_flows(indat,md,scenario,addit="actual")
+
 		data_act = md.vulnerability_allCombination( cantArcos )
 		data_prev= previous_model(indat,cantArcos)
+
 		if(prnt&1==1):
 			tope=6;
 			#tope=len(indat.G.edg)

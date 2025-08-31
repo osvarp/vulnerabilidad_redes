@@ -43,7 +43,11 @@ def conjugate_frankWolfe(G:Graph,
                          preflow:Optional[list[float]]=None,
                          epsilon:float=1e-6,
                          maxIter:int=int_max_size,
-                         testing:bool=False ) ->  Union[list[float], tuple[list[float], int]]:
+                         testing:bool=False,
+                         config: Optional[ModelConfig]=None ) ->  Union[list[float], tuple[list[float], int]]:
+	if config is None:
+		config = ModelConfig()
+		
 	edim:int = len(G.edg);
 	if ( preflow == None ) : preflow = [0 for _ in range(edim)];
 	frank_wolfe_result = frank_wolfe( G, listOD, preflow=preflow, epsilon=epsilon, maxIter=0 )

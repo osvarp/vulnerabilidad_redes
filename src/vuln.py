@@ -526,17 +526,17 @@ class Model():
 		from model.frank_wolfe import frank_wolfe
 		from model.conjFrankWolfe import conjugate_frankWolfe
 		from model.networkCost_model import demand_joiner
-		if ( self._algorithm == "FW" ): UE_solver = lambda G,od: frank_wolfe(G,od,maxIter=self._maxIter,epsilon=self._epsilon)
-		elif( self._algorithm == "CFW" ): UE_solver= lambda G, od: conjugate_frankWolfe(G,od, maxIter=self._maxIter,epsilon=self._epsilon)
-		elif ( self._algorithm == "min-dist"): UE_solver=lambda G,od: frank_wolfe(G,od,maxIter=-1)
+		if ( self._algorithm == "FW" ): UE_solver = lambda G,od: frank_wolfe(G,od,maxIter=self._maxIter,epsilon=self._epsilon,config=self._config)
+		elif( self._algorithm == "CFW" ): UE_solver= lambda G, od: conjugate_frankWolfe(G,od, maxIter=self._maxIter,epsilon=self._epsilon,config=self._config)
+		elif ( self._algorithm == "min-dist"): UE_solver=lambda G,od: frank_wolfe(G,od,maxIter=-1,config=self._config)
 		else: assert False, "Algorithm not recognized: %s" %(self._algorithm)
 		# Nota: joinedDemand transforms to autos the demand of obj.dem
 
 		truck_dem = []; # I need to transform from person to truck
 		for O, D, demand, delay in self._sdata.Obj.dem:
-			truck_dem.append((O,D,demand/self._personaPorCamion,delay))
+			truck_dem.append((O,D,demand/self._config.truck_car_equivalence,delay))
 		Gtmp = self._sdata.G.edg_subgraph(set(scenario))
-		flow = UE_solver( Gtmp, demand_joiner( truck_dem, self._sdata.Obj.predem ) )
+		flow = UE_solver( Gtmp, demand_joiner( truck_dem, self._sdata.Obj.predem,config=self._config ) )
 		return flow,Gtmp
 	############################################ setters ########################################
 	def set_data( self, data:Data ):

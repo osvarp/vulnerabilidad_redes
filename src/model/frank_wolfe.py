@@ -11,6 +11,7 @@ from model.functionsAndFormulas import evaluateBPR
 from utils.pathAlgorithm import dijkstra
 from utils.network import Graph
 from typing import Union, Optional
+from config.constants import ModelConfig
 
 def minimizationOracle( G:Graph, costMatrix:list[float], listOD:list[tuple] ) -> list[float]:
 	"""
@@ -99,7 +100,7 @@ def calcGap( costMatrix:list[float], flowMatrix:list[float], guessMatrix:list[fl
 
 # TODO: I don't like the return type of this function, why two type? it would be better to have
 #       only one return type. It is not an error, so...
-def frank_wolfe( G:Graph, listOD:list[tuple], preflow:Optional[list[float]]=None, epsilon:float=1e-6, maxIter:int=int_max_size, testing:bool=False ) -> Union[list[float], tuple[list[float], int]]:
+def frank_wolfe( G:Graph, listOD:list[tuple], preflow:Optional[list[float]]=None, epsilon:float=1e-6, maxIter:int=int_max_size, testing:bool=False,config: Optional[ModelConfig]=None ) -> Union[list[float], tuple[list[float], int]]:
 	"""
 	Aplica el algoritmo Frank-Wolfe para hallar el equilibrio de usuario (UE) segun funciones BPR
 	para el calcular el costo en los arcos.
@@ -127,6 +128,9 @@ def frank_wolfe( G:Graph, listOD:list[tuple], preflow:Optional[list[float]]=None
 	-----
 		* Si mImpedanciaT0[u][v] = 0, se asume que el arco no existe
 	"""
+	if config is None:
+		config = ModelConfig()
+
 	edim = len(G.edg);
 	if ( preflow == None ): preflow = [0 for _ in range(edim)];
 

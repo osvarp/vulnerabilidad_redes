@@ -12,6 +12,7 @@ import os
 
 import __init__
 from vuln import Data,Model
+from utils.visualization import convertPathString
 
 
 def trip_rebalancer(trip:list[tuple],tot_fl:float)->None:
@@ -34,11 +35,8 @@ def delay_setter(trip:list[tuple],delay:float)->None:
 		od=trip[i];
 		trip[i]=(od[0],od[1],od[2],delay);
 
-def one_scenario_plot( dat:Data,mod:Model, ran:tuple[float,float], change_fun, resolution:int=1000 ):
+def one_scenario_plot( dat:Data,mod:Model,scen, ran:tuple[float,float], change_fun, resolution:int=1000 ):
 	xval = np.linspace(ran[0],ran[1],resolution)
-	
-	scen=[[(0,4)]]
-	
 
 	val=["logi","priv"]
 	ival=[]
@@ -70,7 +68,7 @@ def one_scenario_plot( dat:Data,mod:Model, ran:tuple[float,float], change_fun, r
 	plt.xlabel("total demand magnitude (in persons)")
 	plt.show()
 
-def all_edges_plot( dat:Data,mod:Model,ran:tuple[float,float], change_fun,scenario, resolution:int=1000 ):
+def all_edges_plot( dat:Data,mod:Model,scenario,ran:tuple[float,float], change_fun, resolution:int=1000 ):
 	val="index";
 	xval = np.linspace(ran[0],ran[1],resolution)
 	yval={}
@@ -81,20 +79,64 @@ def all_edges_plot( dat:Data,mod:Model,ran:tuple[float,float], change_fun,scenar
 		for scen,rval in res:
 			if(scen not in yval):yval[scen]=[];
 			yval[scen].append(rval[val]);
-	if(val=="index"):del yval[()];
+	if(val=="index" and () in yval):del yval[()];
+	act_fl=0
+	for od in dat.Obj.dem: act_fl+=od[2];
+	print("Comparison of the edges",act_fl,ran[1])
+
 	plt.ylabel(val);
 	for scen,ys in yval.items():
-		plt.plot(xval,ys);
-	plt.show();
+		plt.plot(xval,ys,label=convertPathString((scen)));
+	plt.legend();plt.show();
 
 
+def my_case_2():
+	net_file=os.path.join("..","data","graph","corr_lessCapacity_siouxFalls_net.tntp")
+	dat=Data()
+	dat.read_netTntp(net_file)
+	dat.add_trip(9,1,1000)
+	dat.add_trip(15,1,1000)
+	dat.add_trip(16,1,1000)
+	#scenario=[[(0,1)]]
+	#scenario=[[(5,1)]]
+	scenario=[(0,1),(5,1),(7,5)]
+	## revisar la adicion de (4,3) en este caso
+
+
+	demflow_changer=lambda dt,x: trip_rebalancer(dt.Obj.dem,x)
+	maxIter=1000;
+	epsilon=1e-8
+	mod=Model(dat,epsilon=epsilon,costTypes={"logi","priv"},allData=False,maxIter=maxIter)
+	resolution=1000
+	#one_scenario_plot(dat,mod,scenario,(0.2,10**8),demflow_changer,resolution=resolution)
+	all_edges_plot(dat,mod,scenario,(0.2,3*10**4),demflow_changer,resolution=resolution)
+def my_case_4():
+	net_file=os.path.join("..","data","graph","corr_lessCapacity_siouxFalls_net.tntp")
+	dat=Data()
+	dat.read_netTntp(net_file)
+	dat.add_trip(10,23,10000)
+	dat.add_trip(3,23,10000)
+
+	scenario=[(10,13),(11,12),(22,23),(12,23)]
+
+	demflow_changer=lambda dt,x: trip_rebalancer(dt.Obj.dem,x)
+	maxIter=1000;
+	epsilon=1e-8
+	mod=Model(dat,epsilon=epsilon,costTypes={"logi","priv"},allData=False,maxIter=maxIter)
+	resolution=1000
+	#one_scenario_plot(dat,mod,scenario,(0.2,10**8),demflow_changer,resolution=resolution)
+	all_edges_plot(dat,mod,scenario,(0.2,10**5),demflow_changer,resolution=resolution)
 
 
 if __name__=="__main__":
+	#my_case_2();
+	my_case_4();
+
 	net_file = os.path.join("..", "data", "graph", "grid_3x3_net.tntp")
 	pre_file = os.path.join("..", "data", "graph", "grid_3x3_trips.tntp")
 
 	scenario=[(0,4),(0,1),(0,3),(3,6),(3,4),(1,4),(1,2),(6,7),(2,5),(4,7),(4,5),(4,8),(7,8),(5,8)]
+	scen=[[(0,4)]]
 
 	#net_file = os.path.join("..", "data", "graph", "corr_siouxFalls_net.tntp")
 	#pre_file = os.path.join("..", "data", "graph", "siouxFalls_trips.tntp")
@@ -106,16 +148,16 @@ if __name__=="__main__":
 	epsilon=1e-8
 	mod=Model(dat,epsilon=epsilon,costTypes={"logi","priv"},allData=False,maxIter=maxIter)
 
-	mod.set_alpha(0.5)
+	#mod.set_alpha(0.5)
 
 	preflow_changer=lambda dt,x: trip_rebalancer(dt.Obj.predem,x)
 	demflow_changer=lambda dt,x: trip_rebalancer(dt.Obj.dem,x)
 	delay_changer = lambda dt,x: delay_setter(dt.Obj.dem,x)
 
 	resolution=1000
-	#one_scenario_plot(dat,mod,(0.2,10),preflow_changer,resolution=resolution)
-	one_scenario_plot(dat,mod,(0.2,10**8),demflow_changer,resolution=resolution)
-	#one_scenario_plot(dat,mod,(0,10**2),delay_changer,resolution=resolution)
+	#one_scenario_plot(dat,mod,scen,(0.2,10),preflow_changer,resolution=resolution)
+	#one_scenario_plot(dat,mod,scen,(0.2,10**8),demflow_changer,resolution=resolution)
+	#one_scenario_plot(dat,mod,scen,(0,10**2),delay_changer,resolution=resolution)
 
 	#all_edges_plot(dat,mod,(0.2,10),preflow_changer,resolution=resolution)
 	#all_edges_plot(dat,mod,(0.2,10**8),demflow_changer,scenario,resolution=resolution)
