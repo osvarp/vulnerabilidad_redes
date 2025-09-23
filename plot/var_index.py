@@ -68,26 +68,56 @@ def one_scenario_plot( dat:Data,mod:Model,scen, ran:tuple[float,float], change_f
 	plt.xlabel("total demand magnitude (in persons)")
 	plt.show()
 
-def all_edges_plot( dat:Data,mod:Model,scenario,ran:tuple[float,float], change_fun, resolution:int=1000 ):
+def all_edges_plot( dat:Data,mod:Model,scenario,ran:tuple[float,float], change_fun, resolution:int=1000,file:str="tmp.txt" ):
 	val="index";
 	xval = np.linspace(ran[0],ran[1],resolution)
 	yval={}
-	for x in xval:
-		change_fun(dat,x)
-		mod.set_data(dat)
-		res = mod.operational_allCombination(scenario)
-		for scen,rval in res:
-			if(scen not in yval):yval[scen]=[];
-			yval[scen].append(rval[val]);
-	if(val=="index" and () in yval):del yval[()];
-	act_fl=0
-	for od in dat.Obj.dem: act_fl+=od[2];
-	print("Comparison of the edges",act_fl,ran[1])
+	if os.path.exists(file):
+		with open(file,'r') as fl:
+			buf=fl.read()
+		buf=buf.split('\n')
+		#print(buf)
+		for el in buf:
+			#print(el)
+			scen,mval=el.split('|')
+			yval[scen]=[float(act) for act in mval.split(";")]
+	else:
+		for x in xval:
+			change_fun(dat,x)
+			mod.set_data(dat)
+			res = mod.operational_allCombination(scenario)
+			for scen,rval in res:
+				if(scen not in yval):yval[scen]=[];
+				yval[scen].append(rval[val]);
+		if(val=="index" and () in yval):del yval[()];
+		true_yval={}; buf=[];
+		for scen,ys in yval.items():
+			neo_scen=convertPathString((scen))
+			true_yval[neo_scen]=ys.copy()
+			ys=[str(act) for act in ys]
+			buf.append(neo_scen+'|'+";".join(ys))
+		buf='\n'.join(buf);
+		with open(file,'w') as fl:fl.write(buf);
+		yval=true_yval
 
+	poly_deg=10;
+	#poly_deg=-1;
+
+	#tope=60000 # caso 4
+	tope = 10**100
+	xtp=0;
+	while(xtp<len(xval)and xval[xtp]<tope):xtp+=1;
+
+	new_resolve=10**5; new_x=np.linspace(ran[0],min(xval[-1],tope),new_resolve);
 	plt.ylabel(val);
 	for scen,ys in yval.items():
-		plt.plot(xval,ys,label=convertPathString((scen)));
+		if(poly_deg!=-1):
+			polinomial_fit=np.poly1d(np.polyfit(xval,ys,poly_deg))
+			plt.plot(new_x,[polinomial_fit(x) for x in new_x],label=scen);
+		else:
+			plt.plot(xval[:xtp],ys[:xtp],label=scen)
 	plt.legend();plt.show();
+	return yval
 
 
 def my_case_2():
@@ -99,17 +129,19 @@ def my_case_2():
 	dat.add_trip(16,1,1000)
 	#scenario=[[(0,1)]]
 	#scenario=[[(5,1)]]
-	scenario=[(0,1),(5,1),(7,5)]
+	scenario=[(0,1),(5,1),(7,5),(4,3),(3,2),(15,7)]
 	## revisar la adicion de (4,3) en este caso
 
 
 	demflow_changer=lambda dt,x: trip_rebalancer(dt.Obj.dem,x)
 	maxIter=1000;
 	epsilon=1e-8
+	
 	mod=Model(dat,epsilon=epsilon,costTypes={"logi","priv"},allData=False,maxIter=maxIter)
 	resolution=1000
 	#one_scenario_plot(dat,mod,scenario,(0.2,10**8),demflow_changer,resolution=resolution)
-	all_edges_plot(dat,mod,scenario,(0.2,3*10**4),demflow_changer,resolution=resolution)
+	file="My_case_2_________"+str(resolution)+".txt"
+	y_val=all_edges_plot(dat,mod,scenario,(0.2,3*10**4),demflow_changer,resolution=resolution,file=file)
 def my_case_4():
 	net_file=os.path.join("..","data","graph","corr_lessCapacity_siouxFalls_net.tntp")
 	dat=Data()
@@ -117,15 +149,19 @@ def my_case_4():
 	dat.add_trip(10,23,10000)
 	dat.add_trip(3,23,10000)
 
-	scenario=[(10,13),(11,12),(22,23),(12,23)]
+	scenario=[(10,13),(11,12),(22,23),(12,23),(13,22),(3,2),(2,11),(10,11)]
 
 	demflow_changer=lambda dt,x: trip_rebalancer(dt.Obj.dem,x)
 	maxIter=1000;
 	epsilon=1e-8
 	mod=Model(dat,epsilon=epsilon,costTypes={"logi","priv"},allData=False,maxIter=maxIter)
 	resolution=1000
+
+	file="My_case_4_________"+str(resolution)+".txt"
 	#one_scenario_plot(dat,mod,scenario,(0.2,10**8),demflow_changer,resolution=resolution)
-	all_edges_plot(dat,mod,scenario,(0.2,10**5),demflow_changer,resolution=resolution)
+	yval=all_edges_plot(dat,mod,scenario,(0.2,10**5),demflow_changer,resolution=resolution,file=file)
+	print("¿(13-24)==(12-13)? ",yval["(13-24)"]==yval["(12-13)"])
+	print("¿(23-24)==(11-14)? ",yval["(23-24)"]==yval["(11-14)"])
 
 
 if __name__=="__main__":
