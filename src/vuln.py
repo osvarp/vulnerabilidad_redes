@@ -534,7 +534,7 @@ class Model():
 
 		truck_dem = []; # I need to transform from person to truck
 		for O, D, demand, delay in self._sdata.Obj.dem:
-			truck_dem.append((O,D,demand/self._config.truck_car_equivalence,delay))
+			truck_dem.append((O,D,demand/self._config.persons_per_truck,delay))
 		Gtmp = self._sdata.G.edg_subgraph(set(scenario))
 		flow = UE_solver( Gtmp, demand_joiner( truck_dem, self._sdata.Obj.predem,config=self._config ) )
 		return flow,Gtmp

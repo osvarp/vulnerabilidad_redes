@@ -101,10 +101,10 @@ def all_edges_plot( dat:Data,mod:Model,scenario,ran:tuple[float,float], change_f
 		yval=true_yval
 
 	poly_deg=10;
-	#poly_deg=-1;
+	poly_deg=-1;
 
-	#tope=60000 # caso 4
 	tope = 10**100
+	#tope=60000 # caso 4
 	xtp=0;
 	while(xtp<len(xval)and xval[xtp]<tope):xtp+=1;
 
@@ -134,11 +134,11 @@ def my_case_2():
 
 
 	demflow_changer=lambda dt,x: trip_rebalancer(dt.Obj.dem,x)
-	maxIter=1000;
-	epsilon=1e-8
+	maxIter=100;
+	epsilon=1e-10
 	
 	mod=Model(dat,epsilon=epsilon,costTypes={"logi","priv"},allData=False,maxIter=maxIter)
-	resolution=1000
+	resolution=100
 	#one_scenario_plot(dat,mod,scenario,(0.2,10**8),demflow_changer,resolution=resolution)
 	file="My_case_2_________"+str(resolution)+".txt"
 	y_val=all_edges_plot(dat,mod,scenario,(0.2,3*10**4),demflow_changer,resolution=resolution,file=file)
@@ -153,7 +153,7 @@ def my_case_4():
 
 	demflow_changer=lambda dt,x: trip_rebalancer(dt.Obj.dem,x)
 	maxIter=1000;
-	epsilon=1e-8
+	epsilon=1e-10
 	mod=Model(dat,epsilon=epsilon,costTypes={"logi","priv"},allData=False,maxIter=maxIter)
 	resolution=1000
 
@@ -162,11 +162,12 @@ def my_case_4():
 	yval=all_edges_plot(dat,mod,scenario,(0.2,10**5),demflow_changer,resolution=resolution,file=file)
 	print("¿(13-24)==(12-13)? ",yval["(13-24)"]==yval["(12-13)"])
 	print("¿(23-24)==(11-14)? ",yval["(23-24)"]==yval["(11-14)"])
+	print("¿ (3-12)== (4-3) ? ",yval["(3-12)"]==yval["(4-3)"])
 
 
 if __name__=="__main__":
-	#my_case_2();
-	my_case_4();
+	my_case_2();
+	#my_case_4();
 
 	net_file = os.path.join("..", "data", "graph", "grid_3x3_net.tntp")
 	pre_file = os.path.join("..", "data", "graph", "grid_3x3_trips.tntp")

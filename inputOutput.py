@@ -193,17 +193,19 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 	if ( model !=1):
 		fname = myGetLine()[0]
 		scenario = read_scenario( fname,dim,indat )
-	instance_model = lambda mdata: Model(mdata,maxIter=maxIter, epsilon=epsilon,allData=allData,paralel=paral,costTypes=costTypes)
+	algorithm="CFW"
+	#algorithm="FW"
+	instance_model = lambda mdata: Model(mdata,maxIter=maxIter, epsilon=epsilon,allData=allData,paralel=paral,costTypes=costTypes,algorithm=algorithm)
 	md = instance_model(indat)
 	g_disp:bool=False
 	if ( model == 0 ):
 		print("aplicamos el modelo operacional",costTypes)
 		data = md.operational_allCombination( scenario, cantArcos )
 		g_disp = cantArcos==1
-		res=0;
+		"""res=0;
 		for o,d,demand in indat.Obj.predem:
 			res += demand;
-		print("Demanda total",res)
+		print("Demanda total",res)"""
 	elif ( model == 1 ):
 		print("aplicamos el modelo de vulnerabilidad")
 		data = md.vulnerability_allCombination( cantArcos )
@@ -229,10 +231,9 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 				v=indat.G.edg[eind];
 				scenario.append((u,v))
 		make_flows(indat,md,scenario,addit="actual")
-
+		
 		data_act = md.vulnerability_allCombination( cantArcos )
 		data_prev= previous_model(indat,cantArcos)
-
 		if(prnt&1==1):
 			tope=6;
 			#tope=len(indat.G.edg)
@@ -261,22 +262,22 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 if __name__ == "__main__":
 	epsilon=1e-20
 	maxIter=float("inf")
-	maxIter=10000
+	maxIter=1000
 	allData = True
 	paral = True
 	costTypes={'logi','priv'}
 	#costTypes={'logi'}
 
 	thePrnt=0  ######### thePrnt codigos
-	#thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
-	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
-	thePrnt|=4 # el 2^2 = 4 para imprimir en excel
+	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
+	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
+	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 
 	node_position = read_nodeTntp( os.path.join("data", "graph", "SiouxFalls_node.tntp"), 24)
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 
-	theModel = 3;
+	theModel = 0;
 	if ( len(argv) >= 3 ): theModel=int(argv[2]);
 
 	main(epsilon=epsilon,maxIter=maxIter,allData=allData,paral=paral,model=theModel,prnt=thePrnt,costTypes=costTypes)

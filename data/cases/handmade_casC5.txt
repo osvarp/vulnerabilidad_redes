@@ -1,0 +1,27 @@
+#Este es un caso interesante. La razon que encontre para este comportamiento
+#  es que los caminos que pasan por 1->2 tienen una mayor capacidad, por lo que 
+#	al aumentar el flujo el modelo actual lo valora más.
+
+# dim y cantidad de arcos
+24 1
+
+# grafo
+data\graph\corr_lessCapacity_siouxFalls_net.tntp
+
+# estrategia de distribucion
+.txt
+
+3
+10 2 9503 0
+16 2 9503 0
+17 2 9503 0
+
+
+# preflujo
+null
+
+# escenario de disrupcion
+.txt
+1
+16 8 0
+

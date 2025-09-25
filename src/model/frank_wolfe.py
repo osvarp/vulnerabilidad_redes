@@ -156,6 +156,7 @@ def frank_wolfe( G:Graph, listOD:list[tuple], preflow:Optional[list[float]]=None
 		# calculo el costo total para evaluar la convergencia
 		relative_gap = calcGap( costMatrix, flowMatrix, guessMatrix );
 		counter += 1;
+
 	# para retornar 'counter' en caso de que se pida
 	res = flowMatrix if not testing else (flowMatrix,counter);
 	return res;

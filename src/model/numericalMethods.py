@@ -122,16 +122,16 @@ def minimizeMerge(
     if (type(config.beta)==int):
         poly = buildFirstDerivativePolynomial( mainFlow, guessFlow, preflow, G );
         fun = lambda gamma: evaluatePolynomial( gamma, poly )
-        derPoly=buildSecondDerivativePolynomial( mainFlow, guessFlow, preflow, G );
-        derFun = lambda gamma: evaluatePolynomial( gamma, derPoly )
-        # intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, preflow, G )
-        # intFun = lambda gamma: evaluatePolynomial( gamma, intPoly )
+        #derPoly=buildSecondDerivativePolynomial( mainFlow, guessFlow, preflow, G );
+        #derFun = lambda gamma: evaluatePolynomial( gamma, derPoly )
+        #intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, preflow, G )
+        #intFun = lambda gamma: evaluatePolynomial( gamma, intPoly )
     else:
         fun = lambda gamma: iterative_firstDerivative( mainFlow, guessFlow, preflow,G, gamma )
         derFun = lambda gamma: iterative_secondDerivative( mainFlow, guessFlow, preflow,G, gamma )
         intFun = lambda gamma: iterative_beckmann( mainFlow, guessFlow, preflow,G, gamma )
 
-    # gamma = bisectionMethod( fun, epsilon, maxIter );
-    gamma = newtonRaphtonMethod( fun, derFun, epsilon, maxIter );
-    # gamma = ternarySearch( intFun, epsilon,maxIter );
+    gamma = bisectionMethod( fun, epsilon, maxIter );
+    #gamma = newtonRaphtonMethod( fun, derFun, epsilon, maxIter );
+    #gamma = ternarySearch( intFun, epsilon,maxIter );
     return gamma
