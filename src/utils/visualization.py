@@ -449,8 +449,8 @@ def displayPyvis( raw_data:list[tuple[list[tuple],dict[str,float]]], G:Graph, Ob
 	used = set()
 	# añado las aristas
 	for edge, val in data:
-		if ( edge == () or (val<=0 and (edge[0][1],edge[0][0]) in used) ): continue; # caso escenario vacio - base
 		u,v = edge[0]
+		if ( edge == () or (val<=0 and ((u,v) in used or (v,u) in used) ) ): continue; # caso escenario vacio - base
 		wg = val/maxi*10 if (maxi>0) else 0;
 		used.add(edge[0])
 		net.add_edge( u, v, color="red" if val > 0 else "black", label="%.2f"%(val) if val > 0 else "", title=val, width=wg )#,value=val );

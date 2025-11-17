@@ -9,6 +9,8 @@ x-axis:some variable to compare(preflow,flow,delay...)
 import matplotlib.pyplot as plt
 import numpy as np
 import os
+import scipy
+import pathos.multiprocessing as multiprocessing #multiprocessing but doesnt cry as much
 
 import __init__
 from vuln import Data,Model
@@ -57,6 +59,8 @@ def one_scenario_plot( dat:Data,mod:Model,scen, ran:tuple[float,float], change_f
 	#print(yval)
 	
 	for i in range(len(val)):
+		#continue;
+
 		plt.subplot(len(val)+1,1,i+1)
 		plt.ticklabel_format(style="plain");
 		plt.ylabel(val[i])
@@ -68,7 +72,38 @@ def one_scenario_plot( dat:Data,mod:Model,scen, ran:tuple[float,float], change_f
 	plt.xlabel("total demand magnitude (in persons)")
 	plt.show()
 
-def all_edges_plot( dat:Data,mod:Model,scenario,ran:tuple[float,float], change_fun, resolution:int=1000,file:str="tmp.txt" ):
+class PARALEL_STUFF:
+	def __init__(self,xval,mod,change_fun,scenario):
+		self.xval=xval;self.rmod=mod;self.change_fun=change_fun;self.scenario=scenario;
+	def worker(self,x):
+		val="index";
+
+		mod=self.rmod
+		mod._sdata.Obj=self.rmod._sdata.Obj.copy()
+		self.change_fun(mod._sdata,x)
+		res = mod.operational_allCombination(self.scenario)
+		rans=[]
+		for scen,rval in res:
+			scen=(scen[0][0],scen[0][1]) if scen!=() else ()
+			#print(scen)
+			#if(scen not in yval):yval[scen]=[];
+			rans.append((scen,rval[val]));
+		return rans
+	def execute(self):
+		with multiprocessing.Pool() as pool:
+			tval=pool.map(self.worker,self.xval)
+		yval={}
+		for ac in tval:
+			for scen,rval in ac:
+				if(scen not in yval):yval[scen]=[];
+				yval[scen].append(rval)
+		return yval
+
+def all_edges_plot( dat:Data,mod:Model,scenario,ran:tuple[float,float], 
+	change_fun, resolution:int=1000,file:str="tmp.txt",save=True,paral=False ):
+	#global MOD,CHANGE_FUN,SCENARIO
+	#MOD=mod;CHANGE_FUN=change_fun;SCENARIO=scenario;
+
 	val="index";
 	xval = np.linspace(ran[0],ran[1],resolution)
 	yval={}
@@ -82,107 +117,68 @@ def all_edges_plot( dat:Data,mod:Model,scenario,ran:tuple[float,float], change_f
 			scen,mval=el.split('|')
 			yval[scen]=[float(act) for act in mval.split(";")]
 	else:
-		for x in xval:
-			change_fun(dat,x)
-			mod.set_data(dat)
-			res = mod.operational_allCombination(scenario)
-			for scen,rval in res:
-				if(scen not in yval):yval[scen]=[];
-				yval[scen].append(rval[val]);
+		if(paral):
+			prl=PARALEL_STUFF(xval,mod,change_fun,scenario)
+			yval=prl.execute()
+		else:
+			for x in xval:
+				change_fun(dat,x)
+				mod.set_data(dat)
+				res = mod.operational_allCombination(scenario)
+				for scen,rval in res:
+					scen=(scen[0][0],scen[0][1]) if scen!=() else ()
+					#print(scen)
+					if(scen not in yval):yval[scen]=[];
+					yval[scen].append(rval[val]);
 		if(val=="index" and () in yval):del yval[()];
 		true_yval={}; buf=[];
 		for scen,ys in yval.items():
-			neo_scen=convertPathString((scen))
+			#print(scen)
+			neo_scen=convertPathString([scen])
 			true_yval[neo_scen]=ys.copy()
 			ys=[str(act) for act in ys]
 			buf.append(neo_scen+'|'+";".join(ys))
 		buf='\n'.join(buf);
+		if(not save):return true_yval;
 		with open(file,'w') as fl:fl.write(buf);
 		yval=true_yval
+	return yval;
+def real_plotter(yval,poly_deg=-1,window=-1,tope=10**100, ran:tuple[float,float]=(0.1,100),resolution:int=1000):
+	val="index";
+	xval = np.linspace(ran[0],ran[1],resolution)
 
-	poly_deg=10;
-	poly_deg=-1;
-
-	tope = 10**100
-	#tope=60000 # caso 4
 	xtp=0;
 	while(xtp<len(xval)and xval[xtp]<tope):xtp+=1;
 
 	new_resolve=10**5; new_x=np.linspace(ran[0],min(xval[-1],tope),new_resolve);
 	plt.ylabel(val);
 	for scen,ys in yval.items():
-		if(poly_deg!=-1):
+		#print(scen)
+		if(window!=-1and poly_deg!=-1):
+			#print(window,poly_deg,scen,xtp,len(xval))
+			neo=scipy.signal.savgol_filter(ys,window,poly_deg)
+			plt.plot(xval[:xtp],neo[:xtp],label=scen)
+		elif(poly_deg!=-1):
 			polinomial_fit=np.poly1d(np.polyfit(xval,ys,poly_deg))
 			plt.plot(new_x,[polinomial_fit(x) for x in new_x],label=scen);
 		else:
 			plt.plot(xval[:xtp],ys[:xtp],label=scen)
 	plt.legend();plt.show();
-	return yval
-
-
-def my_case_2():
-	net_file=os.path.join("..","data","graph","corr_lessCapacity_siouxFalls_net.tntp")
-	dat=Data()
-	dat.read_netTntp(net_file)
-	dat.add_trip(9,1,1000)
-	dat.add_trip(15,1,1000)
-	dat.add_trip(16,1,1000)
-	#scenario=[[(0,1)]]
-	#scenario=[[(5,1)]]
-	scenario=[(0,1),(5,1),(7,5),(4,3),(3,2),(15,7)]
-	## revisar la adicion de (4,3) en este caso
-
-
-	demflow_changer=lambda dt,x: trip_rebalancer(dt.Obj.dem,x)
-	maxIter=100;
-	epsilon=1e-10
-	
-	mod=Model(dat,epsilon=epsilon,costTypes={"logi","priv"},allData=False,maxIter=maxIter)
-	resolution=100
-	#one_scenario_plot(dat,mod,scenario,(0.2,10**8),demflow_changer,resolution=resolution)
-	file="My_case_2_________"+str(resolution)+".txt"
-	y_val=all_edges_plot(dat,mod,scenario,(0.2,3*10**4),demflow_changer,resolution=resolution,file=file)
-def my_case_4():
-	net_file=os.path.join("..","data","graph","corr_lessCapacity_siouxFalls_net.tntp")
-	dat=Data()
-	dat.read_netTntp(net_file)
-	dat.add_trip(10,23,10000)
-	dat.add_trip(3,23,10000)
-
-	scenario=[(10,13),(11,12),(22,23),(12,23),(13,22),(3,2),(2,11),(10,11)]
-
-	demflow_changer=lambda dt,x: trip_rebalancer(dt.Obj.dem,x)
-	maxIter=1000;
-	epsilon=1e-10
-	mod=Model(dat,epsilon=epsilon,costTypes={"logi","priv"},allData=False,maxIter=maxIter)
-	resolution=1000
-
-	file="My_case_4_________"+str(resolution)+".txt"
-	#one_scenario_plot(dat,mod,scenario,(0.2,10**8),demflow_changer,resolution=resolution)
-	yval=all_edges_plot(dat,mod,scenario,(0.2,10**5),demflow_changer,resolution=resolution,file=file)
-	print("¿(13-24)==(12-13)? ",yval["(13-24)"]==yval["(12-13)"])
-	print("¿(23-24)==(11-14)? ",yval["(23-24)"]==yval["(11-14)"])
-	print("¿ (3-12)== (4-3) ? ",yval["(3-12)"]==yval["(4-3)"])
-
-
 if __name__=="__main__":
-	my_case_2();
-	#my_case_4();
-
-	net_file = os.path.join("..", "data", "graph", "grid_3x3_net.tntp")
-	pre_file = os.path.join("..", "data", "graph", "grid_3x3_trips.tntp")
+	#net_file = os.path.join("..", "data", "graph", "grid_3x3_net.tntp")
+	#pre_file = os.path.join("..", "data", "graph", "grid_3x3_trips.tntp")
 
 	scenario=[(0,4),(0,1),(0,3),(3,6),(3,4),(1,4),(1,2),(6,7),(2,5),(4,7),(4,5),(4,8),(7,8),(5,8)]
 	scen=[[(0,4)]]
 
-	#net_file = os.path.join("..", "data", "graph", "corr_siouxFalls_net.tntp")
-	#pre_file = os.path.join("..", "data", "graph", "siouxFalls_trips.tntp")
+	net_file = os.path.join("..", "data", "graph", "siouxFalls_net.tntp")
+	pre_file = os.path.join("..", "data", "graph", "siouxFalls_trips.tntp")
 	dat=Data()
 	dat.read_netTntp(net_file)
-	dat.read_tripsTntp(pre_file,demand=True)
+	dat.read_tripsTntp(pre_file,demand=False)
 
-	maxIter=100;
-	epsilon=1e-8
+	maxIter=150;
+	epsilon=1e-9
 	mod=Model(dat,epsilon=epsilon,costTypes={"logi","priv"},allData=False,maxIter=maxIter)
 
 	#mod.set_alpha(0.5)
@@ -191,12 +187,14 @@ if __name__=="__main__":
 	demflow_changer=lambda dt,x: trip_rebalancer(dt.Obj.dem,x)
 	delay_changer = lambda dt,x: delay_setter(dt.Obj.dem,x)
 
-	resolution=1000
-	#one_scenario_plot(dat,mod,scen,(0.2,10),preflow_changer,resolution=resolution)
-	#one_scenario_plot(dat,mod,scen,(0.2,10**8),demflow_changer,resolution=resolution)
+	resolution=10
+	save=False
+	#one_scenario_plot(dat,mod,scen,(0.2,10**5),preflow_changer,resolution=resolution)
+	#one_scenario_plot(dat,mod,scen,(0.2,10**5),demflow_changer,resolution=resolution)
 	#one_scenario_plot(dat,mod,scen,(0,10**2),delay_changer,resolution=resolution)
-
-	#all_edges_plot(dat,mod,(0.2,10),preflow_changer,resolution=resolution)
+	ran=(0.2,5*10**5)
+	#ys=all_edges_plot(dat,mod,scenario,ran,preflow_changer,resolution=resolution,save=save)
+	#real_plotter(ys,ran=ran,resolution=resolution)
 	#all_edges_plot(dat,mod,(0.2,10**8),demflow_changer,scenario,resolution=resolution)
 	#all_edges_plot(dat,mod,(0,10**2),delay_changer,resolution=resolution)
 

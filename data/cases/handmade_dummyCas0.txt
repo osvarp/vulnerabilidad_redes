@@ -1,0 +1,17 @@
+# dim y cantidad de arcos
+24 1
+
+# grafo
+data\graph\dummy_privVsSoci_net.tntp
+
+# estrategia de distribucion
+.txt
+
+1
+1 3 1000 0
+
+# preflujo
+null
+
+# escenario de disrupcion
+null

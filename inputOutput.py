@@ -175,7 +175,7 @@ def make_flows(indat:Data, md:Model, scenario,addit:str="",inter:str=""):
 		create_clean_xlsx(fname,sname)
 		writeTable(fname,mat_flow,(1,1),sheetName=sname,tableName="Flujo del caso "+sname,indexation=True)
 		fname = "data\\"+addit+"flow_%d_%d_"%(arc[0]+1,arc[1]+1)+inter+".html" if (len(arc)==2) else "data\\"+addit+"flow_base_"+inter+".html"
-		displayPyvis( pv_flow,Gtmp,indat.Obj,node_position=node_position,fileName=fname,displayElement='flow' )
+		displayPyvis( pv_flow,indat.G,indat.Obj,node_position=node_position,fileName=fname,displayElement='flow' )
 
 
 def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1,allData:bool=False,model:int=0, costTypes={"priv","logi"} ):
@@ -212,7 +212,8 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 		g_disp = cantArcos==1
 	elif ( model == 2 ):
 		g_disp =True;
-		#inter = "social" if len(costTypes)==2 else "logistico";
+		print("costTypes",costTypes)
+		
 		inter = "2"
 		#inter = "flowMod"
 		#inter+="_0"
@@ -220,7 +221,7 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 		print("Aplicamos la version experimental",costTypes,inter);
 		data = md.operational_allCombination( scenario, cantArcos )
 		scenario.append(())
-		make_flows(indat,md,scenario,inter=inter)
+		#make_flows(indat,md,scenario,inter=inter)
 	elif ( model == 3 ):
 		# el caso actual vs. anterior
 		g_disp=cantArcos==1
@@ -248,6 +249,37 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 
 		#print(data_act)
 		#print(data_prev);
+		return;
+	elif (model==4):
+		### this is social costs vs logistic costs
+		###### but industrial version
+		g_disp=cantArcos==1
+		instance_model_types = lambda act_type: Model(indat,maxIter=maxIter, epsilon=epsilon,allData=allData,paralel=paral,costTypes=act_type,algorithm=algorithm)
+		
+		scenario=[()];
+		for u in range(len(indat.G.adj)):
+			for eind in indat.G.adj[u]:
+				v=indat.G.edg[eind];
+				scenario.append((u,v))
+		make_flows(indat,md,scenario,addit="Ambos")
+		
+		md_social=instance_model_types({"priv","logi"})
+		md_privat=instance_model_types({"logi"})
+
+		data_social = md_social.vulnerability_allCombination( cantArcos )
+		data_privat = md_privat.vulnerability_allCombination( cantArcos )
+		
+		if(prnt&1==1):
+			tope=6;
+			#tope=len(indat.G.edg)
+			stdoutOutput(data_social[:tope],title="SocialModel results");
+			stdoutOutput(data_privat[:tope],title="PrivatModel results");
+		if(prnt&4==4):
+			excelDatOutput(data_social,sheetname="SocialModel results",fileName="data\\comparison_index.xlsx")
+			excelDatOutput(data_privat,sheetname="PrivatModel results",fileName="data\\comparison_index.xlsx")
+		if(prnt&2==2 and g_disp):
+			displayPyvis(data_social,indat.G,indat.Obj,node_position=node_position,fileName="data\\SocialModel.html")
+			displayPyvis(data_privat,indat.G,indat.Obj,node_position=node_position,fileName="data\\PrivatModel.html")
 		return;
 	else:
 		print("Error: no se sabe que modelo aplicar")
@@ -277,7 +309,7 @@ if __name__ == "__main__":
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 
-	theModel = 0;
+	theModel = 4;
 	if ( len(argv) >= 3 ): theModel=int(argv[2]);
 
 	main(epsilon=epsilon,maxIter=maxIter,allData=allData,paral=paral,model=theModel,prnt=thePrnt,costTypes=costTypes)
