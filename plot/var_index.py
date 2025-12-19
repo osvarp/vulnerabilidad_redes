@@ -7,6 +7,9 @@ y-axis:index(or costs?)
 x-axis:some variable to compare(preflow,flow,delay...)
 """
 import matplotlib.pyplot as plt
+plt.rcParams["font.family"] = "serif"##changes font
+plt.rcParams["font.serif"] = ["Times New Roman"] + plt.rcParams["font.serif"]
+plt.rcParams["font.size"] = 12 # Optional: Set a default font size
 import numpy as np
 import os
 import scipy
@@ -143,7 +146,13 @@ def all_edges_plot( dat:Data,mod:Model,scenario,ran:tuple[float,float],
 		with open(file,'w') as fl:fl.write(buf);
 		yval=true_yval
 	return yval;
-def real_plotter(yval,poly_deg=-1,window=-1,tope=10**100, ran:tuple[float,float]=(0.1,100),resolution:int=1000):
+def real_plotter(
+	yval,poly_deg=-1,window=-1,
+	tope=10**100,ran:tuple[float,float]=(0.1,100),resolution:int=1000,
+	the_size:int=16, # size of the font on the figure
+	y_label="Vulnerability assesment",
+	x_label="-_-",
+	filename=""):
 	val="index";
 	xval = np.linspace(ran[0],ran[1],resolution)
 
@@ -151,19 +160,33 @@ def real_plotter(yval,poly_deg=-1,window=-1,tope=10**100, ran:tuple[float,float]
 	while(xtp<len(xval)and xval[xtp]<tope):xtp+=1;
 
 	new_resolve=10**5; new_x=np.linspace(ran[0],min(xval[-1],tope),new_resolve);
-	plt.ylabel(val);
+	
+	plt.ylabel(y_label,size=the_size);
+	plt.xlabel(x_label,size=the_size)
 	for scen,ys in yval.items():
 		#print(scen)
 		if(window!=-1and poly_deg!=-1):
 			#print(window,poly_deg,scen,xtp,len(xval))
 			neo=scipy.signal.savgol_filter(ys,window,poly_deg)
-			plt.plot(xval[:xtp],neo[:xtp],label=scen)
+			sind=0;
+			while(sind<xtp and neo[sind]<0 ):sind+=1;
+			plt.plot(xval[sind:xtp],neo[sind:xtp],label=scen)
 		elif(poly_deg!=-1):
 			polinomial_fit=np.poly1d(np.polyfit(xval,ys,poly_deg))
-			plt.plot(new_x,[polinomial_fit(x) for x in new_x],label=scen);
+			neo=[polinomial_fit(x) for x in new_x];
+			sind=0;
+			while(sind<len(new_x) and neo[sind]<0 ):sind+=1;
+			plt.plot(new_x[sind:],neo[sind:],label=scen);
 		else:
+			##sind=0;while(sind<xtp and ys[sind]<0 ):sind+=1;
 			plt.plot(xval[:xtp],ys[:xtp],label=scen)
-	plt.legend();plt.show();
+	plt.legend();
+	if(filename!=""):
+		p_file=os.path.join("..","data",filename)
+		plt.savefig(p_file,dpi=1200)
+		plt.clf()
+	else:
+		plt.show();
 if __name__=="__main__":
 	#net_file = os.path.join("..", "data", "graph", "grid_3x3_net.tntp")
 	#pre_file = os.path.join("..", "data", "graph", "grid_3x3_trips.tntp")

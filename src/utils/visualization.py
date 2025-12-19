@@ -73,7 +73,7 @@ def readFile( name:str ) -> Graph:
 		act = f.readline().split()
 	return G
 
-def read_nodeTntp(fileName:str, dim:int, tope:float=1000) -> list[tuple[float, float]]:
+def read_nodeTntp(fileName:str, dim:int, reescale:bool=False, tope:float=1000) -> list[tuple[float, float]]:
 	"""
 	para leer de https://github.com/bstabler/TransportationNetworks
 	Esto lee archivos _node.tntp que contienen la poscicion de los nodos en el plano
@@ -82,6 +82,7 @@ def read_nodeTntp(fileName:str, dim:int, tope:float=1000) -> list[tuple[float, f
 	----------
 	fileName : el nombre del archivo _node.tntp
 	dim : las dimensiones de la red
+	reescale : indica si se deben reescalar los valores a un recuadro de topeXtope
 	tope : un numero que representa las dimensiones del cuadrado a  llenar
 	
 	Notes
@@ -106,7 +107,7 @@ def read_nodeTntp(fileName:str, dim:int, tope:float=1000) -> list[tuple[float, f
 		my= max(my,y)
 		mny=min(mny,y)
 	mdif = max(abs(mx-mnx),abs(my-mny))
-	ratio = tope/mdif
+	ratio = tope/mdif if reescale else 1
 	res = [ (tp[0]*ratio, tp[1]*ratio) for tp in res if tp is not None ]
 	return res
 
@@ -422,6 +423,10 @@ def displayPyvis( raw_data:list[tuple[list[tuple],dict[str,float]]], G:Graph, Ob
 	fileName : specifies the .html file that pyvis will create for the render.
 	openPyvis: True if it's wanted to popup the pyvis render as soon as its finished.
 	"""
+
+	FontNode_config={"size":30,"face":"verdana"}
+	FontEdge_config={"size":30,"face":"verdana"}
+
 	dim:int = len(G.adj)
 	net = Network(height='600px', width='100%', directed=True) # clase de pyvis
 	inDemand = [0 for _ in range(dim)]
@@ -434,35 +439,162 @@ def displayPyvis( raw_data:list[tuple[list[tuple],dict[str,float]]], G:Graph, Ob
 	for act in range(dim):
 		myCol:str; myVal:float;
 		if ( inDemand[act]>0 ): # es destino
-			myCol = "red"; myVal = inDemand[act];
+			myCol = "rgba(59, 140, 232, 0.8)"; myVal = inDemand[act];
 		elif ( outDemand[act] > 0 ): # es origen
 			myCol = "green"; myVal = outDemand[act];
 		else: # no es ninguna de las anteriores
 			myCol = "grey"; myVal = 0;
 		if ( len(node_position) == dim ):
-			net.add_node(act,shape="circle", label=str(act+1) , title=str(myVal), color=myCol,x=node_position[act][0],y=node_position[act][1],physics=False );
+			net.add_node(act,shape="circle", label=str(act+1) , title=str(myVal), color=myCol,x=node_position[act][0],y=node_position[act][1],physics=False,font=FontNode_config );
 		else:
-			net.add_node(act,shape="circle", label=str(act+1) , title=str(myVal), color=myCol );
+			net.add_node(act,shape="circle", label=str(act+1) , title=str(myVal), color=myCol,font=FontNode_config );
 	data = [ (act[0],act[1][displayElement]) for act in raw_data]
 	data.sort(key=lambda x: -x[1])
 	maxi = data[0][1] # para normalizar el valor del peso de las aristas
 	used = set()
 	# añado las aristas
 	for edge, val in data:
+		if(edge==()):continue;#this is when we have the base case
 		u,v = edge[0]
-		if ( edge == () or (val<=0 and ((u,v) in used or (v,u) in used) ) ): continue; # caso escenario vacio - base
+		if ( edge == () or (u,v) in used or (v,u) in used): continue; # caso escenario vacio - base
+		make_label=lambda x:"%.3f"%(x)
+		the_label=make_label(val) if val > 0 else ""
+		if(the_label==make_label(0)):continue;
+
 		wg = val/maxi*10 if (maxi>0) else 0;
-		used.add(edge[0])
-		net.add_edge( u, v, color="red" if val > 0 else "black", label="%.2f"%(val) if val > 0 else "", title=val, width=wg )#,value=val );
+		used.add((u,v))
+		net.add_edge( u, v, color="red" if val > 0 else "black", label=the_label, title=val, width=wg,font=FontEdge_config )#,value=val );
 	for u in range(dim):
 		for e in G.adj[u]:
 			v = G.edg[e];
 			if ( (u,v) in used or (v,u) in used ): continue;
 			used.add((u,v))
 			net.add_edge(u,v,color="grey")
-	#net.show_buttons(filter_=['physics'])
+	#net.show_buttons()
 	net.toggle_physics( len(node_position)!=dim )
+
 	if ( openPyvis ):
 		net.show(fileName,notebook=False);
 	else:
 		net.write_html( fileName,notebook=False,local=True )
+
+import networkx as nx
+import matplotlib.pyplot as plt
+def displayMatplotlib( raw_data:list[tuple[list[tuple],dict[str,float]]], G:Graph, Obj:Objective, node_position:list[tuple]=[], displayElement:str='index',
+	filename:str="" ):
+	"""
+	Shows the costs in a 2D render using matplotlib. This function assumes all scenarios are
+		1 - edged ones.
+	
+	Parameters
+	----------
+	raw_data: A list with [Scenario,key -> value] where key is 'index','transp','logi' or 'priv'
+	G  : a Graph
+	Obj : the objectives of the graph
+	node_position : [(x_1,y_1),...(x_n,y_n)] where (x_i,y_i) specifies the coordinates of
+						the ith node of the graph
+	displayElement: a value of {'index','transp','logi','priv'} that specifies the element
+						appearing on the edges
+	filename : specifies the .html file that pyvis will create for the render.
+	"""
+	plt.rcParams["font.family"] = "serif"
+	plt.rcParams["font.serif"] = ["Times New Roman"] + plt.rcParams["font.serif"]
+	plt.rcParams["font.size"] = 30 # Optional: Set a default font size
+	FontNode_config={"size":30,"face":"verdana"}
+	FontEdge_config={"size":30,"face":"verdana"}
+
+	dim:int = len(G.adj)
+	net = nx.DiGraph()
+
+	inDemand = [0 for _ in range(dim)]
+	outDemand = [ 0 for _ in range(dim)];
+	for O,D,am,_ in Obj.dem:
+		inDemand[D] += am
+		outDemand[O] += am
+
+	# agrego los nodos
+	colors=["orange" for i in range(dim)]
+	for act in range(dim):
+		myCol:str; myVal:float;
+		if ( inDemand[act]>0 ): # es destino
+			cnst=256
+			#myCol = (59, 140, 232, 0.8);
+			#myCol="#3DE8F2"
+			myCol=(59/cnst, 140/cnst, 232/cnst)
+			myVal = inDemand[act];
+		elif ( outDemand[act] > 0 ): # es origen
+			myCol = "green"; myVal = outDemand[act];
+		else: # no es ninguna de las anteriores
+			myCol = "grey"; myVal = 0;
+		colors[act]=myCol;
+		net.add_node(act+1);
+	data = [ (act[0],act[1][displayElement]) for act in raw_data]
+	data.sort(key=lambda x: -x[1])
+	maxi = data[0][1] # para normalizar el valor del peso de las aristas
+	used = set()
+
+	# añado las aristas
+	dir_edge=[]; dir_wg=[]
+	for edge, val in data:
+		if(edge==()):continue;#this is when we have the base case
+		u,v = edge[0]
+		if ( edge == () or val<=0 or (u,v) in used or (v,u) in used): continue; # caso escenario vacio - base
+		make_label=lambda x:"%.4f"%(x)
+		the_label=make_label(val) if val > 0 else ""
+		if(the_label==make_label(0)):continue;
+		#print(u,v,val,val==0,the_label,the_label==make_label(0),make_label(0),"",end=" | ")
+		wg = val/maxi*10 if (maxi>0) else 0;
+		used.add((u,v))
+		#print(u,v,the_label)
+		net.add_edge( u+1, v+1,label=the_label);
+		dir_wg.append(wg)
+		dir_edge.append((u+1,v+1))
+	undir_edge=[]
+	for u in range(dim):
+		for e in G.adj[u]:
+			v = G.edg[e];
+			if ( (u,v) in used or (v,u) in used ): continue;
+			used.add((u,v))
+			#print(u,v,"=????")
+			net.add_edge(u+1,v+1,label="")
+			net.add_edge(v+1,u+1,label="")
+			undir_edge.append((u+1,v+1))
+	npos=[(x,-y*2) for x,y in node_position];npos.insert(0,(-1,-1));
+	elabel={e:evl for e,evl in nx.get_edge_attributes(net,'label').items()}
+	fig, ax = plt.subplots(figsize=(8,10))
+	bound=10;
+	ax.set_xlim(0-bound,80+bound);ax.set_ylim(0-bound*2,180*2+bound*2);
+	nx.draw_networkx_nodes(net, npos, node_color=colors, node_size=500)
+	nx.draw_networkx_labels(net, npos, font_size=15)
+	Lim=(1,2)
+	mx=max(dir_wg)
+	scl=(mx-Lim[0])/(Lim[1]-Lim[0])
+	dir_wg=[ (ac-Lim[0])/scl+Lim[0] for ac in dir_wg ]
+	#print(scl,dir_wg)
+	nx.draw_networkx_edges(
+	    net, npos,
+	    edgelist=dir_edge,
+	    arrowstyle='-|>',
+	    arrowsize=12,
+	    edge_color='red',
+	    width=dir_wg
+	)
+
+	# Draw the "undirected" edges as simple lines (arrows=False)
+	# We select one direction of the bidirectional edges to use for drawing the single line
+	nx.draw_networkx_edges(
+	    net, npos,
+	    edgelist=undir_edge, # Use one direction list
+	    arrows=False, # Explicitly disable arrows
+	    edge_color='gray',
+	)
+	#print(len(elabel),len(ecl))
+	nx.draw_networkx_edge_labels(
+		net,npos,edge_labels=elabel,rotate=0==1,font_size=13
+		)
+	plt.axis('off') 
+	if(filename!=""):
+		import os
+		p_file=os.path.join("data",filename)
+		plt.savefig(p_file, dpi=1200)
+	plt.show()

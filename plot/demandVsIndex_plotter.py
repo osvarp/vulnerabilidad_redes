@@ -3,7 +3,7 @@ Autor: Oscar Vargas Pabon
 
 The cases that involve doing Demand Vs Index plots
 """
-
+This_cases_xlabel="Total number of beneficiaries to be served at the destination nodes"
 from var_index import *
 def my_case_2():
 	net_file=os.path.join("..","data","graph","corr_lessCapacity_siouxFalls_net.tntp")
@@ -33,7 +33,8 @@ def my_case_2():
 	print("(5-4)==(4-3) ",yval["(5-4)"]==yval["(4-3)"],"But they are almost equal")
 	del yval["(5-4)"]
 	del yval["(4-3)"]
-	real_plotter(yval,poly_deg=-1,window=-1,tope=10**100,ran=ran,resolution=resolution);
+	real_plotter(yval,poly_deg=-1,window=-1,tope=10**100,ran=ran,resolution=resolution,
+		x_label=This_cases_xlabel,filename="demandVsIndex_cas2_unfiltered.png");
 	xval = np.linspace(ran[0],ran[1],resolution)
 
 	polinomial_fit=np.poly1d(np.polyfit(xval,yval["(6-2)"],3))
@@ -46,8 +47,9 @@ def my_case_2():
 	#yval["(4-3)"]=scipy.signal.savgol_filter(yval["(4-3)"],100,5)
 
 
-	#real_plotter(yval,poly_deg=5,window=300,tope=10**100,ran=ran,resolution=resolution);
-	real_plotter(yval,poly_deg=-1,window=-1,tope=10**100,ran=ran,resolution=resolution);
+	#real_plotter(yval,poly_deg=5,window=300,tope=10**100,ran=ran,resolution=resolution,x_label=This_cases_xlabel);
+	real_plotter(yval,poly_deg=-1,window=-1,tope=10**100,ran=ran,resolution=resolution,
+		x_label=This_cases_xlabel,filename="demandVsIndex_cas2.png");
 def my_case_4():
 	net_file=os.path.join("..","data","graph","corr_lessCapacity_siouxFalls_net.tntp")
 	dat=Data()
@@ -78,8 +80,10 @@ def my_case_4():
 	del yval["(11-14)"]
 	del yval["(14-23)"]
 	del yval["(4-3)"]
-	real_plotter(yval,poly_deg=5,window=-1,tope=60000,ran=ran,resolution=resolution);
-	real_plotter(yval,poly_deg=-1,window=-1,tope=60000,ran=ran,resolution=resolution);
+	real_plotter(yval,poly_deg=5,window=-1,tope=60000,ran=ran,resolution=resolution,
+		x_label=This_cases_xlabel,filename="demandVsIndex_cas4.png");
+	real_plotter(yval,poly_deg=-1,window=-1,tope=60000,ran=ran,resolution=resolution,
+		x_label=This_cases_xlabel,filename="demandVsIndex_cas4_unfiltered.png");
 	
 if __name__=="__main__":
 	my_case_2();

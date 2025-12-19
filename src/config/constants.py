@@ -35,8 +35,13 @@ class ModelConfig:
     @property
     def deprivation_function(self) -> Callable[[float], float]:
         """
-        Returns the deprivation function:
-            DF(t) = (a*t² + b*t + c)*45
+        Returns the deprivation function
+            DF:Time -> $/Person
+
+        In this case
+            DF(t) = (a*t² + b*t + c)*Und
+        Where Und is the units of water as in this case
+            (a*t² + b*t + c) = $/(Person*Liter)
         """
         return (
             lambda t: (

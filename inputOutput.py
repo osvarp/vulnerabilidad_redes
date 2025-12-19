@@ -231,7 +231,7 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 			for eind in indat.G.adj[u]:
 				v=indat.G.edg[eind];
 				scenario.append((u,v))
-		make_flows(indat,md,scenario,addit="actual")
+		if(prnt&8==8):make_flows(indat,md,scenario,addit="actual")
 		
 		data_act = md.vulnerability_allCombination( cantArcos )
 		data_prev= previous_model(indat,cantArcos)
@@ -244,6 +244,8 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 			excelDatOutput(data_act,sheetname="ActualModel results",fileName="data\\comparison_index.xlsx")
 			excelDatOutput(data_prev,sheetname="PreviousModel results",fileName="data\\comparison_index.xlsx")
 		if(prnt&2==2 and g_disp):
+			displayMatplotlib(data_act,indat.G,indat.Obj,node_position=node_position,filename="actualModel.png");
+			displayMatplotlib(data_prev,indat.G,indat.Obj,node_position=node_position,filename="previousModel.png");
 			displayPyvis(data_act,indat.G,indat.Obj,node_position=node_position,fileName="data\\actualModel.html")
 			displayPyvis(data_prev,indat.G,indat.Obj,node_position=node_position,fileName="data\\previousModel.html")
 
@@ -261,7 +263,7 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 			for eind in indat.G.adj[u]:
 				v=indat.G.edg[eind];
 				scenario.append((u,v))
-		make_flows(indat,md,scenario,addit="Ambos")
+		if(prnt&8==8):make_flows(indat,md,scenario,addit="Ambos")
 		
 		md_social=instance_model_types({"priv","logi"})
 		md_privat=instance_model_types({"logi"})
@@ -278,6 +280,8 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 			excelDatOutput(data_social,sheetname="SocialModel results",fileName="data\\comparison_index.xlsx")
 			excelDatOutput(data_privat,sheetname="PrivatModel results",fileName="data\\comparison_index.xlsx")
 		if(prnt&2==2 and g_disp):
+			displayMatplotlib(data_social,indat.G,indat.Obj,node_position=node_position,filename="SocialModel.png");
+			displayMatplotlib(data_privat,indat.G,indat.Obj,node_position=node_position,filename="PrivatModel.png");
 			displayPyvis(data_social,indat.G,indat.Obj,node_position=node_position,fileName="data\\SocialModel.html")
 			displayPyvis(data_privat,indat.G,indat.Obj,node_position=node_position,fileName="data\\PrivatModel.html")
 		return;
@@ -285,6 +289,7 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 		print("Error: no se sabe que modelo aplicar")
 	if (prnt&1==1): stdoutOutput( data )
 	if (prnt&2==2 and g_disp ): 
+		displayMatplotlib(data,indat.G,indat.Obj,node_position=node_position);
 		displayPyvis(data, indat.G, indat.Obj, node_position=node_position)
 	if (prnt&4==4): excelDatOutput(data)
 	#print(data)
@@ -302,14 +307,16 @@ if __name__ == "__main__":
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
-	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
+	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
 	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
+	#thePrnt|=8 # el 2^3 = 8 para imprimir los flujos (en algunos casos)
 
-	node_position = read_nodeTntp( os.path.join("data", "graph", "SiouxFalls_node.tntp"), 24)
+	#node_position = read_nodeTntp( os.path.join("data", "graph", "SiouxFalls_node.tntp"), 24,reescale=True)
+	node_position = read_nodeTntp( os.path.join("data", "graph", "corr_SiouxFalls_node.tntp"), 24)
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 
-	theModel = 4;
+	theModel = 1;
 	if ( len(argv) >= 3 ): theModel=int(argv[2]);
 
 	main(epsilon=epsilon,maxIter=maxIter,allData=allData,paral=paral,model=theModel,prnt=thePrnt,costTypes=costTypes)
