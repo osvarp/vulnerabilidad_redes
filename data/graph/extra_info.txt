@@ -1,0 +1,29 @@
+1	->	Tulua
+2	->	Uribe
+3	->	La Paila
+4	->	cartago
+5	->	pereira
+6	->	Alcala
+7	->	LasCruces
+8	->	circasia
+9	->	quimbaya
+10	->	Montenegro
+11	->	Armenia
+12	->	Calarca
+13	->	en la via Calarca-Caicedonia/cerca a "la española"
+14	->	Cerca a 'el caimo'
+15	->	El Eden
+16	->	La Tebaida
+17	->	Corozal/sevilla
+18	->	Sevilla
+19	->	intersecccion random entre 20 y 18
+20	->	Paila Arriba
+21	->	Galicia
+22	->	Ceilan
+23	->	Interseccion Genova-barragan y Genova-sevilla
+24	->	Barragan. Cerca a caicedonia
+25	->	Interseccion Calarca-Caicedonia y via a buenavista
+26	->	Interseccion Calarca-Caicedonia y Calarca-Pijao-Cordoba
+27	->	Cordoba
+28	->	pijao
+29	->	Ibague

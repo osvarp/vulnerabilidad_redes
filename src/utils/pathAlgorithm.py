@@ -93,6 +93,8 @@ def floydWarshal(G: Graph, edg, w ) -> list[list[float]]:
 def floydWarshal_block( raw_dist ):
 	dim:int = len(raw_dist)
 	dist = [[raw_dist[i][j] if (raw_dist[i][j]!=0) else float("inf") for j in range(dim)] for i in range(dim)]
+	for i in range(dim):
+		dist[i][i]=0;
 	# Calculo floyd-warshall
 	for k in range(dim):
 		for u in range(dim):

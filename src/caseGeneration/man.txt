@@ -1,2 +1,0 @@
-los archivos estan descritos como:
-'gen_<tol>_<n>_<trucks>_<delay>.txt'

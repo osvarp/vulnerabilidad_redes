@@ -289,7 +289,7 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 		print("Error: no se sabe que modelo aplicar")
 	if (prnt&1==1): stdoutOutput( data )
 	if (prnt&2==2 and g_disp ): 
-		displayMatplotlib(data,indat.G,indat.Obj,node_position=node_position);
+		#displayMatplotlib(data,indat.G,indat.Obj,node_position=node_position);
 		displayPyvis(data, indat.G, indat.Obj, node_position=node_position)
 	if (prnt&4==4): excelDatOutput(data)
 	#print(data)
@@ -312,7 +312,11 @@ if __name__ == "__main__":
 	#thePrnt|=8 # el 2^3 = 8 para imprimir los flujos (en algunos casos)
 
 	#node_position = read_nodeTntp( os.path.join("data", "graph", "SiouxFalls_node.tntp"), 24,reescale=True)
-	node_position = read_nodeTntp( os.path.join("data", "graph", "corr_SiouxFalls_node.tntp"), 24)
+	#node_position = read_nodeTntp( os.path.join("data", "graph", "corr_SiouxFalls_node.tntp"), 24)
+	node_position = read_nodeTntp( os.path.join("data", "graph", "QuiondoGraph_node.tntp"), 29,reescale=True)
+	for i in range(len(node_position)):
+		x,y=node_position[i]
+		node_position[i]=(y,-x)
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 

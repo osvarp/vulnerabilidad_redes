@@ -11,7 +11,6 @@ No he terminado de hacer el pyproject.toml
 Hace falta mirar una licencia.
 
 # Mejoras posibles para el codigo
-*  En utils\visualization.py estoy usando dos librerias distintas para hacer la interfaz con excel. Debo quedarme con solo una porque eso esta raro.
 * ¿Hacer pruebas unitarias de lo que ocurre en utils\pathAlgorithms.py?
 * Me parece un poco extraño el funcionamiento del argumento 'obj' de 'dijkstra' en utils\pathAlgorithm.py
 * Agregar documentacion para flowModel\conjFrankWolfe.py, testing\convergence_testing.py, inputOutput.py
@@ -42,10 +41,11 @@ time :
 	
 scipy : 
 	* tests\numerical_testing.py
-	
+	* src\caseGeneration\traffic_volume_estimation.py
 
 matplotlib:
 	* tests\utils_testing.py
+	* src\utils\visualization.py
 
 math:
 	* utils\geometryPrimitives.py
@@ -64,9 +64,6 @@ heapq:
 	* utils\pathAlgorithm.py
 
 pyvis:
-	* utils\visualization.py
-	
-xlsxwriter:
 	* utils\visualization.py
 	
 openpyxl:
@@ -98,6 +95,8 @@ alpha
 beta
 
 # Cosas no-procesadas aun para el modo 'libreria'
+Notar que todo esto esta en el /deprecatedStuff, pues no considero que deberia estar en una version final.
+
 - caseGeneration\batch_tester.py : Creo que este no debería estar en una version final, pues es un metodo que use yo para generar casos de experimentacion.
 - initialModel
 - otherModel
