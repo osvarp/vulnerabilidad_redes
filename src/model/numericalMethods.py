@@ -112,6 +112,7 @@ def minimizeMerge(
     G : el grafo. ( tiene informacion como la capacidad, el t0 y el tiempo de reparacion)
     epsilon : la tolerancia a usar en los metodos numericos
     maxIter : El tope a las iteraciones del metodo numerico
+    config : Configuration object with model constants. If None, uses default values.
     """
 
     if config is None:
@@ -120,16 +121,16 @@ def minimizeMerge(
 	#       probably there is a better option
 
     if (type(config.beta)==int):
-        poly = buildFirstDerivativePolynomial( mainFlow, guessFlow, preflow, G );
+        poly = buildFirstDerivativePolynomial( mainFlow, guessFlow, preflow, G,config );
         fun = lambda gamma: evaluatePolynomial( gamma, poly )
-        #derPoly=buildSecondDerivativePolynomial( mainFlow, guessFlow, preflow, G );
+        #derPoly=buildSecondDerivativePolynomial( mainFlow, guessFlow, preflow, G,config );
         #derFun = lambda gamma: evaluatePolynomial( gamma, derPoly )
-        #intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, preflow, G )
+        #intPoly = buildBeckmannPolynomial( mainFlow, guessFlow, preflow, G,config )
         #intFun = lambda gamma: evaluatePolynomial( gamma, intPoly )
     else:
-        fun = lambda gamma: iterative_firstDerivative( mainFlow, guessFlow, preflow,G, gamma )
-        derFun = lambda gamma: iterative_secondDerivative( mainFlow, guessFlow, preflow,G, gamma )
-        intFun = lambda gamma: iterative_beckmann( mainFlow, guessFlow, preflow,G, gamma )
+        fun = lambda gamma: iterative_firstDerivative( mainFlow, guessFlow, preflow,G, gamma,config )
+        derFun = lambda gamma: iterative_secondDerivative( mainFlow, guessFlow, preflow,G, gamma,config )
+        intFun = lambda gamma: iterative_beckmann( mainFlow, guessFlow, preflow,G, gamma,config )
 
     gamma = bisectionMethod( fun, epsilon, maxIter );
     #gamma = newtonRaphtonMethod( fun, derFun, epsilon, maxIter );

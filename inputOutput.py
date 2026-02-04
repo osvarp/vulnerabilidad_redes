@@ -163,13 +163,12 @@ def make_flows(indat:Data, md:Model, scenario,addit:str="",inter:str=""):
 	global node_position
 	dim:int=len(md._sdata.G.adj)
 	for arc in scenario:
-		raw_flow,Gtmp = md.UE_assignment( [arc] )
+		raw_flow = md.UE_assignment( [arc] )
 		pv_flow=[]; mat_flow = [[0 for _ in range(dim)] for _ in range(dim)]
-		for u in range(dim):
-			for e in Gtmp.adj[u]:
-				v = Gtmp.edg[e];
-				pv_flow.append(([(u,v)],{'flow':raw_flow[e]}))
-				mat_flow[u][v] = raw_flow[e]
+		for e,flow in raw_flow.items():
+			u,v=e
+			pv_flow.append(([(u,v)],{'flow':flow}))
+			mat_flow[u][v] = flow
 		fname="data\\"+addit+"flow_mat_"+inter+".xlsx"
 		sname="Irrumpe_(%d,%d)"%(arc[0]+1,arc[1]+1) if (len(arc)==2) else "base"
 		create_clean_xlsx(fname,sname)
@@ -190,7 +189,7 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 	fname = myGetLine()[0]
 	read_preflow( fname, dim, indat )
 
-	if ( model !=1):
+	if ( model !=1 and model!=5):
 		fname = myGetLine()[0]
 		scenario = read_scenario( fname,dim,indat )
 	algorithm="CFW"
@@ -285,6 +284,24 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 			displayPyvis(data_social,indat.G,indat.Obj,node_position=node_position,fileName="data\\SocialModel.html")
 			displayPyvis(data_privat,indat.G,indat.Obj,node_position=node_position,fileName="data\\PrivatModel.html")
 		return;
+	elif (model==5):
+		data = md.vulnerability_allCombination( cantArcos )
+		
+		sheetname="model_results";filename="data\\excel_res.xlsx";
+		excelDatOutput(data,fileName=filename,sheetName=sheetname)
+
+		#print(type(data),data)
+		md._sdata.Obj.dem=[];
+		map_flow = md.UE_assignment( [] )
+		f_dat=[]
+		for scen,_ in data:
+			if(scen==()):
+				f_dat.append((-1,"()"))
+			else:
+				f_dat.append((map_flow[scen[0]], convertPathString(scen)));
+
+		writeTable(filename, f_dat,(6,2), sheetName=sheetname,tableName="flow")
+		return;
 	else:
 		print("Error: no se sabe que modelo aplicar")
 	if (prnt&1==1): stdoutOutput( data )
@@ -307,8 +324,8 @@ if __name__ == "__main__":
 
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
-	thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
-	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
+	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
+	thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 	#thePrnt|=8 # el 2^3 = 8 para imprimir los flujos (en algunos casos)
 
 	#node_position = read_nodeTntp( os.path.join("data", "graph", "SiouxFalls_node.tntp"), 24,reescale=True)
@@ -320,7 +337,7 @@ if __name__ == "__main__":
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 
-	theModel = 1;
+	theModel = 5;
 	if ( len(argv) >= 3 ): theModel=int(argv[2]);
 
 	main(epsilon=epsilon,maxIter=maxIter,allData=allData,paral=paral,model=theModel,prnt=thePrnt,costTypes=costTypes)

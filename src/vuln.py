@@ -483,7 +483,7 @@ class Model():
 		self._sdata.Obj.dem = list(map(lambda x: (x[0],x[1],x[2]/self._config.persons_per_truck,x[3]),self._sdata.Obj.dem))
 		raw_val = scenario_index( self._sdata.G, self._sdata.Obj, scenario, maxIter=self._maxIter, 
 							epsilon=self._epsilon, algorithm=self._algorithm, 
-							paral=self._paralel, toIndex=self._costTypes, allData = True );
+							paral=self._paralel, toIndex=self._costTypes, allData = True,config=self._config );
 		self._sdata.Obj.dem = person_dem
 		
 		return self._refine_values( raw_val );
@@ -499,7 +499,8 @@ class Model():
 		"""
 		self._scenario_assert(scenario)
 		raw_val = allComb.operational_allCombination( self._sdata.G, self._sdata.Obj, scenario, arc_am,
-				maxIter=self._maxIter,epsilon=self._epsilon,algorithm=self._algorithm,toIndex=self._costTypes,paral=self._paralel,allData=True )
+				maxIter=self._maxIter,epsilon=self._epsilon,algorithm=self._algorithm,toIndex=self._costTypes,
+				paral=self._paralel,allData=True,config=self._config )
 		return self._refine_values( raw_val );
 	def vulnerability_allCombination( self,arc_am:int=1 ):
 		""" Generates all combinations of 'arc_am' edges restricted to all
@@ -510,18 +511,17 @@ class Model():
 		:rtype: tuple[list[tuple[int,int]],dict[str,float]]
 		"""
 		raw_val = allComb.vulnerability_allCombination( self._sdata.G, self._sdata.Obj, arc_am,
-				maxIter=self._maxIter,epsilon=self._epsilon,algorithm=self._algorithm,toIndex=self._costTypes,paral=self._paralel,allData=True )
+				maxIter=self._maxIter,epsilon=self._epsilon,algorithm=self._algorithm,
+				toIndex=self._costTypes,paral=self._paralel,allData=True,config=self._config )
 		return self._refine_values( raw_val );
-	def UE_assignment( self, scenario:list[tuple[int,int]] ) :
-		# TODO: What is the return type of this fucntions?
-		# -> list[int]:
+	def UE_assignment( self, scenario:list[tuple[int,int]] ) -> dict[tuple[int,int],float]:
 		""" Assigns the vehicle flow (trucks are transformed to automobiles).
-		Note: I'm not sure if this should stay in the interface, though ill use
-				it for some tests.
-
+		:param scenario: A list of edges that are part of the disruption scenario to be
+							analized
+		:type scenario: list[tuple[int,int]]
 		:return: A list representing on the ith position the flow of the ith edge
 					(according to the order on the graph on Data)
-		:rtype: list[float]
+		:rtype: dict[tuple[int,int],float]
 		"""
 		from model.frank_wolfe import frank_wolfe
 		from model.conjFrankWolfe import conjugate_frankWolfe
@@ -536,8 +536,13 @@ class Model():
 		for O, D, demand, delay in self._sdata.Obj.dem:
 			truck_dem.append((O,D,demand/self._config.persons_per_truck,delay))
 		Gtmp = self._sdata.G.edg_subgraph(set(scenario))
-		flow = UE_solver( Gtmp, demand_joiner( truck_dem, self._sdata.Obj.predem,config=self._config ) )
-		return flow,Gtmp
+		raw_flow = UE_solver( Gtmp, demand_joiner( truck_dem, self._sdata.Obj.predem,config=self._config ) )
+		flow={}
+		for u in range(len(Gtmp.adj)):
+			for eind in Gtmp.adj[u]:
+				v=Gtmp.edg[eind]
+				res[u,v]=raw_flow[eind]
+		return flow
 	############################################ setters ########################################
 	def set_data( self, data:Data ):
 		""" Sets the data in which the model will run.
@@ -557,7 +562,7 @@ class Model():
 		:param algorithm: The string code of the algorithm.
 		:type algorithm: str, {'FW','CFW',min-dist}
 		"""
-		assert ( algorithm in {"FW","CFW","min-dist"} ), "El algoritmo '%s' no es reconocido." %(algorithm)
+		assert ( algorithm in {"FW","CFW","min-dist"} ), "The algorithm '%s' is not recognized among the implemented ones." %(algorithm)
 		self._algorithm = algorithm;
 	def set_epsilon( self, epsilon:float ):
 		""" Sets the tolerance to be used when solving the User Equilibrium (UE) subproblem.

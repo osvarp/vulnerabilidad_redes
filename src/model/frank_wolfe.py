@@ -31,9 +31,11 @@ def minimizationOracle( G:Graph, costMatrix:list[float], listOD:list[tuple] ) ->
 		Actualiza el flujo de los elementos en el rango listOD[strt:end]. Esta función asume que 
 			para todo elemento en listOD[strt:end], el origen es el mismo. También asume que no hay
 			dos origenes y destinos iguales.
-		Usa dijkstra para hallar los arboles compuestos de las aristas de minimo costo. Luego los usa
+		Usa dijkstra para hallar los arboles compuestos de las aristas de minimo costo. Luego lo usa
 			para 'empujar' el flujo desde los nodos de mayor profundidad (depth) hasta la raiz. Esto
-			lo hago para poder trabajar en tiempo O(V*V*lgV) por cada origen del grafo.
+			lo hago para poder trabajar en tiempo O(V*V*lgV) por cada origen del grafo. Notar que 
+			el dijkstra que 'empuja' a la raiz implementa cola de prioridad en tiempo O(1) usando
+			el hecho de que los costes estan en el rango 0..n (la profundidad del arbol del dijkstra)
 		"""
 		# crea los objetivos del dijkstra
 		obj = set()
@@ -73,17 +75,19 @@ def minimizationOracle( G:Graph, costMatrix:list[float], listOD:list[tuple] ) ->
 		updateBatch( lst, len(listOD) );
 	return flowMatrix;
 	
-def getCostMatrix( G:Graph, flowMatrix:list[float], preflow:Optional[list[float]]=None ) -> list[float]:
+def getCostMatrix( G:Graph, flowMatrix:list[float], preflow:Optional[list[float]]=None,config: Optional[ModelConfig]=None ) -> list[float]:
 	"""
 	Evalua las funciones BPR segun el flujo y T0.
 	"""
+	if config is None:
+		config = ModelConfig()
 	edim:int = len(G.edg)
 	if ( preflow == None ): preflow = [0 for _ in range(edim)];
 
 	costMatrix = [ 0.0 for _ in range(edim)];
 	for eind in range(edim):
 		totalFlow = flowMatrix[eind] + preflow[eind];
-		costMatrix[eind] = evaluateBPR( totalFlow, G.t0[eind], G.cap[eind], G.rt[eind] );
+		costMatrix[eind] = evaluateBPR( totalFlow, G.t0[eind], G.cap[eind], G.rt[eind], config );
 	return costMatrix;
 
 def calcGap( costMatrix:list[float], flowMatrix:list[float], guessMatrix:list[float] ) -> float :
@@ -100,7 +104,13 @@ def calcGap( costMatrix:list[float], flowMatrix:list[float], guessMatrix:list[fl
 
 # TODO: I don't like the return type of this function, why two type? it would be better to have
 #       only one return type. It is not an error, so...
-def frank_wolfe( G:Graph, listOD:list[tuple], preflow:Optional[list[float]]=None, epsilon:float=1e-6, maxIter:int=int_max_size, testing:bool=False,config: Optional[ModelConfig]=None ) -> Union[list[float], tuple[list[float], int]]:
+def frank_wolfe( G:Graph,
+				 listOD:list[tuple],
+				 preflow:Optional[list[float]]=None,
+				 epsilon:float=1e-6,
+				 maxIter:int=int_max_size,
+				 testing:bool=False,
+				 config: Optional[ModelConfig]=None ) -> Union[list[float], tuple[list[float], int]]:
 	"""
 	Aplica el algoritmo Frank-Wolfe para hallar el equilibrio de usuario (UE) segun funciones BPR
 	para el calcular el costo en los arcos.
@@ -115,6 +125,7 @@ def frank_wolfe( G:Graph, listOD:list[tuple], preflow:Optional[list[float]]=None
 	maxIter : un tope en la cantidad total de iteraciones que se van a realizar
 	testing : indica si se quiere que la funcion retorne otros datos relevantes para hacer pruebas
 				como la cantidad de iteraciones.
+	config : Configuration object with model constants. If None, uses default values.
 
 	Returns
 	-------
@@ -135,7 +146,7 @@ def frank_wolfe( G:Graph, listOD:list[tuple], preflow:Optional[list[float]]=None
 	if ( preflow == None ): preflow = [0 for _ in range(edim)];
 
 	# hago la primera asignación de flujo
-	firstCostMatrix = getCostMatrix( G, [0 for _ in range(edim)], preflow );
+	firstCostMatrix = getCostMatrix( G, [0 for _ in range(edim)], preflow,config );
 	flowMatrix = minimizationOracle( G, firstCostMatrix , listOD );
 	
 	relative_gap = float("inf")
@@ -147,7 +158,7 @@ def frank_wolfe( G:Graph, listOD:list[tuple], preflow:Optional[list[float]]=None
 		guessMatrix = minimizationOracle( G, costMatrix, listOD );
 
 		# encuentro el gamma optimo
-		gamma = minimizeMerge( flowMatrix, guessMatrix, preflow, G, epsilon**2, maxIter );
+		gamma = minimizeMerge( flowMatrix, guessMatrix, preflow, G, epsilon**2, maxIter, config );
 
 		# Calculo el nuevo flujo resultado de xq + gamma*(pq-xq) donde pq es el flujo auxiliar
 		for eind in range(edim):

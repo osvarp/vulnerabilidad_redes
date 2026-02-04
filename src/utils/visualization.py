@@ -375,7 +375,7 @@ def writeTable( fileName:str, dat:list[list[int]], strt:tuple[int,int],sheetName
 			worksheet[openpyxl.utils.get_column_letter( strt[0]+j )+str(strt[1]+i+1)] = dat[i][j] if dat[i][j] != float("inf") else "INF";
 	workbook.save( fileName );
 
-def excelDatOutput( data:list[tuple], fileName:str="excel_res.xlsx",sheetname:str="model_results" ) -> None:
+def excelDatOutput( data:list[tuple], fileName:str="excel_res.xlsx",sheetName:str="model_results" ) -> None:
 	"""
 	Imprime a excel los indices/valores con sus respectivos escenarios
 	        A          |           B
@@ -396,8 +396,8 @@ def excelDatOutput( data:list[tuple], fileName:str="excel_res.xlsx",sheetname:st
 		mat.append([str_pth])	
 		for i in us:
 			mat[-1].append( value[key[i]] )
-	create_clean_xlsx( fileName,sheetname )
-	writeTable(fileName,mat,(1,1),sheetname,tableName="Model results")
+	create_clean_xlsx( fileName,sheetName )
+	writeTable(fileName,mat,(1,1),sheetName,tableName="Model results")
 
 #########################################################################################################
 ############################################ on pyvis ###################################################

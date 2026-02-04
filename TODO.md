@@ -77,7 +77,6 @@ def _set_constants(self) -> None:
 - [ ] Add all required dependencies from README.md:
   - [ ] `pyvis` (network visualization)
   - [ ] `openpyxl` (Excel reading)
-  - [ ] `xlsxwriter` (Excel writing)
   - [ ] `scipy` (numerical methods)
   - [ ] `matplotlib` (plotting)
   - [ ] `numpy` (if needed)
@@ -126,7 +125,7 @@ def _set_constants(self) -> None:
 
 **Action Items**:
 
-- [ ] Choose one Excel library (recommend `openpyxl` for read/write)
+- [X] Choose one Excel library (recommend `openpyxl` for read/write)
 - [ ] Refactor all Excel-related functions
 - [ ] Update dependencies in `pyproject.toml`
 

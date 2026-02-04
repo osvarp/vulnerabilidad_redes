@@ -20,6 +20,10 @@ class Graph():
 		self.rt.append( rt )
 		self.dist.append( dist )
 		self.cap.append( cap )
+	def add_edge( self, u:int, v:int, t0:float=0,rt:float=0,dist:float=0,cap:float=1800 ) -> None:
+		for _ in range(2):
+			self.add_dedge(u,v,t0=t0,rt=rt,dist=dist,cap=cap)
+			u,v=v,u
 	def edg_subgraph( self, to_del:set[tuple[int,int]]):
 		### crea un nuevo grafo con las aristas de 'to_del' borradas
 		res = Graph( len(self.adj) )

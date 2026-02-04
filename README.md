@@ -18,7 +18,6 @@ Hace falta mirar una licencia.
 * A ratos el algoritmo gravitacional en caseGeneration\gravitationalAlgo.py falla en la linea 32 por una division entre 0 (cuando las demandas estan muy estresados)
 * No hay un test para comparar el calculo del indice paralelo vs. iterativo
 * Tengo serias dudas sobre dejar los atributos de vuln.Data como publicos (no se como hacer que vuln.model pueda leerlos)
-* Inclui metodos para modificar las constantes usadas por el modelo, pero todavia no hay nada que las 'carge'
 * Repeti algunos asertos (_node_assert y _edge_assert) entre vuln.Data y vuln.Model
 * No se como incluir (o si incluir) los metodos de visualizacion (pyvis, stdout, excel) para la API
 * Hay constantes en vuln.Model que no estan traducidas al ingles

@@ -1,0 +1,52 @@
+Conversion node->place according to google maps
+
+1	->	Tulua
+2	->	Uribe
+3	->	La Paila
+4	->	cartago
+5	->	pereira
+6	->	Alcala
+7	->	LasCruces
+8	->	circasia
+9	->	quimbaya
+10	->	Montenegro
+11	->	Armenia
+12	->	Calarca
+13	->	en la via Calarca-Caicedonia/cerca a "la española"
+14	->	Cerca a 'el caimo'
+15	->	El Eden
+16	->	La Tebaida
+17	->	Corozal/sevilla
+18	->	Sevilla
+19	->	intersecccion random entre 20 y 18
+20	->	Paila Arriba
+21	->	Galicia
+22	->	Ceilan
+23	->	Interseccion Genova-barragan y Genova-sevilla
+24	->	Barragan. Cerca a caicedonia
+25	->	Interseccion Calarca-Caicedonia y via a buenavista
+26	->	Interseccion Calarca-Caicedonia y Calarca-Pijao-Cordoba
+27	->	Cordoba
+28	->	pijao
+29	->	Ibague
+
+1-2-3 doble calzada
+https://www.pisa.com.co/conocenos/cadena-de-valor/nuestra-historia/
+
+laTebaida-Montenegro 2020 ; aunque esta no esta en la red
+https://www.quindio.gov.co/noticias-2020/noticias-mayo-2020/invias-y-gobernador-ponen-en-servicio-segunda-calzada-la-tebaida-montenegro-sector-parque-del-cafe
+
+Armenia-Calarca;Calarca-Quimbaya;Armenia-Montenegro; aun no han terminado(>2025)
+https://www.lapatria.com/eje-cafetero/asi-avanzan-obras-de-doble-calzada-para-conectar-cuatro-municipios-del-eje-cafetero
+
+Calarca-laPaila >2012
+https://archivo.cronicadelquindio.com/noticias/economia/al-congelador-la-doble-calzada-calarc-la-paila
+
+Calarcá - Armenia - Montenegro - Quimbaya - Alcalá >2022
+https://www.quindio.gov.co/noticias-2022/noticias-febrero-2022/como-van-las-dobles-calzadas-calarca-armenia-montenegro-quimbaya-alcala
+
+Ibague-Cajamarca-Calarca (>2025)
+https://elcronista.co/destacadas/segunda-calzada-entre-ibague-y-cajamarca-una-obra-sin-rumbo-definido
+
+Cartago-Cerritos-Pereira (>2016)
+https://www.portafolio.co/economia/finanzas/concesionaria-occidente-s-entregara-viernes-intercambiador-cerritos-pereira-419750

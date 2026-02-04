@@ -70,7 +70,16 @@ class calc_scenarios_cost_paral:
 		res=list(res)
 		return res
 
-def scenario_index( G:Graph, obj:Objective, scenarios, maxIter:int=int_max_size,epsilon:float=1e-6, algorithm:str="CFW", paral:bool=False, toIndex:set[str]={"transp","logi","priv"}, allData:bool=False, config: Optional[ModelConfig] = None ):
+def scenario_index( G:Graph,
+					obj:Objective,
+					scenarios,
+					maxIter:int=int_max_size,
+					epsilon:float=1e-6,
+					algorithm:str="CFW",
+					paral:bool=False,
+					toIndex:set[str]={"transp","logi","priv"},
+					allData:bool=False,
+					config: Optional[ModelConfig] = None ):
 	"""
 	Parameters
 	----------

@@ -1,0 +1,26 @@
+# dim y cantidad de arcos
+29 1
+
+# grafo
+data\graph\QuiondoGraph_net.tntp
+
+# estrategia de distribucion
+.txt
+
+0
+
+
+# preflujo
+data\graph\QuiondoPredem_trips.tntp
+
+# escenario de disrupcion
+#null
+8
+3 4 0
+4 3 0
+5 7 0
+7 5 0
+11 12 0
+12 11 0
+12 29 0
+29 12 0

@@ -14,10 +14,14 @@ from utils.sum_master import sum_abstr
 # TODO: The name of the variable propose some functions att as Matrix and the types
 #       were list[list[float]] but reviewing the code where the function is use, they 
 #       are just list. But I guess it works (?)
+# Ohh, it works because the matrix is diagonal, so multiplying by the matrix can
+# be done in O(n). The list[list[float]] must have been a remanent for when I used
+# adjacency matrix representation for the graph.
 def calculateDirectionMerge(G:Graph,
                             direction:list[float],
                             guessMatrix:list[float],
-                            flowMatrix:list[float] ) -> float:
+                            flowMatrix:list[float],
+                            config: Optional[ModelConfig]=None ) -> float:
 	"""
 	Notes
 	-----
@@ -25,10 +29,12 @@ def calculateDirectionMerge(G:Graph,
 			de un arco. Tomar en cuenta para ver las dimensiones de las formulas
 		* La hessiana de la funcion de beckmann es una matriz diagonal de segundas derivadas
 	"""
+	if config is None:
+		config = ModelConfig()
 	# Nom and den aren't floats
 	nom=sum_abstr(); den=sum_abstr();
 	for e in range(len(G.edg)):
-		hess = evaluateDerBPR( flowMatrix[e], G.t0[e], G.cap[e], G.rt[e] )
+		hess = evaluateDerBPR( flowMatrix[e], G.t0[e], G.cap[e], G.rt[e], config )
 		nom += (direction[e]-flowMatrix[e])*(guessMatrix[e]-flowMatrix[e])*hess;
 		den += (direction[e]-flowMatrix[e])*(guessMatrix[e]-direction[e])*hess;
 	theta:float=0;
@@ -50,7 +56,7 @@ def conjugate_frankWolfe(G:Graph,
 		
 	edim:int = len(G.edg);
 	if ( preflow == None ) : preflow = [0 for _ in range(edim)];
-	frank_wolfe_result = frank_wolfe( G, listOD, preflow=preflow, epsilon=epsilon, maxIter=0 )
+	frank_wolfe_result = frank_wolfe( G, listOD, preflow=preflow, epsilon=epsilon, maxIter=0,config=config )
     
 	# TODO: Quiet don't like this type annotation solution, this is because the 
 	# 		frank_wolfe return type...
@@ -67,17 +73,17 @@ def conjugate_frankWolfe(G:Graph,
 			flowMatrix = frank_wolfe_result[0]  
 		else:
 			flowMatrix = frank_wolfe_result
-		costMatrix = getCostMatrix( G, flowMatrix, preflow )
+		costMatrix = getCostMatrix( G, flowMatrix, preflow, config )
 		guessMatrix = minimizationOracle( G, costMatrix, listOD )
 
 		if ( prev_cero_gamma > 0 ): 
 			direction =guessMatrix;
 		else:
-			theta= calculateDirectionMerge( G, direction, guessMatrix, flowMatrix )
+			theta= calculateDirectionMerge( G, direction, guessMatrix, flowMatrix, config )
 			for e in range(len(G.edg)):
 				direction[e] = guessMatrix[e] + theta*(-guessMatrix[e]+direction[e])
 
-		gamma = minimizeMerge( flowMatrix, direction, preflow, G, epsilon**2, maxIter );
+		gamma = minimizeMerge( flowMatrix, direction, preflow, G, epsilon**2, maxIter, config );
 		for e in range(len(G.edg)):
 			flowMatrix[e] = flowMatrix[e] + gamma*(direction[e]-flowMatrix[e])
 
