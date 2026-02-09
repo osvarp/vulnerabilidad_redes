@@ -11,6 +11,8 @@ from itertools import combinations
 
 from model.networkIndex_model import scenario_index
 from utils.network import Graph, Objective
+from typing import Union, Optional
+from config.constants import ModelConfig
 
 def vulnerability_allCombination(
     G: Graph,
@@ -21,7 +23,8 @@ def vulnerability_allCombination(
     allData: bool = False,
     algorithm:str="CFW",
     toIndex: set[str] = {"priv", "logi"},
-    paral: bool = True):
+    paral: bool = True,
+    config: Optional[ModelConfig]=None):
     """
     Calcula el indice para todas las combinaciones de 'canArcos' aristas del grafo.
 
@@ -39,6 +42,8 @@ def vulnerability_allCombination(
                     Escenario := ((u,v),...) y (u,v) es una arista irrumpida por el escenario.
                     Costo es el costo del escenario, relativo al sistema base(sin aristas irrumpidas).
     """
+    if config is None:
+        config = ModelConfig()
     dim = len(G.adj)
     # Calculo las combinatoria de las aristas de cada escenario
     allEdges=[]
@@ -47,7 +52,10 @@ def vulnerability_allCombination(
             allEdges.append( (u,G.edg[eind]) );
     allComb = combinations( allEdges, cantArcos );
 
-    dat = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData, toIndex=toIndex, algorithm=algorithm,paral=paral );
+    dat = scenario_index( G, obj, allComb, 
+        maxIter=maxIter, epsilon=epsilon,allData=allData, 
+        toIndex=toIndex, algorithm=algorithm,paral=paral,
+        config=config );
     return dat;
 
 
@@ -61,7 +69,8 @@ def operational_allCombination(
     allData: bool = False,
     algorithm:str="CFW",
     toIndex: set[str] = {"priv", "logi"},
-    paral: bool = True):
+    paral: bool = True,
+    config: Optional[ModelConfig]=None):
     """
     Parameters
     ----------
@@ -85,7 +94,11 @@ def operational_allCombination(
             * obj.dem en personas
             * obj.predem en vehiculos
     """
+    if config is None:
+        config = ModelConfig()
     # Calculo las combinatoria de las aristas de cada escenario
     allComb = combinations( scenario, cantArcos );
-    dat = scenario_index( G, obj, allComb, maxIter=maxIter, epsilon=epsilon,allData=allData, toIndex=toIndex, algorithm=algorithm, paral=paral);
+    dat = scenario_index( G, obj, allComb, maxIter=maxIter, 
+        epsilon=epsilon,allData=allData, toIndex=toIndex, 
+        algorithm=algorithm, paral=paral,config=config);
     return dat;

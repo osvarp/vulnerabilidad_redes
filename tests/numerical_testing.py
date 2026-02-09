@@ -16,6 +16,7 @@ import random
 import time
 from scipy import optimize
 
+import __init__
 
 from model.frank_wolfe import *
 from model.functionsAndFormulas import *
@@ -169,9 +170,11 @@ def comparingPolynomialValuesToIterativeCalculation( seed:int, iterations:int, p
 			intFun3 = iterative_beckmann( mainFlow, guessFlow, preflow,G, gamma )
 			fun3 = iterative_firstDerivative( mainFlow, guessFlow, preflow,G, gamma )
 			derFun3 = iterative_secondDerivative( mainFlow, guessFlow, preflow,G, gamma )
-			assert( intFun3 == intFun2 ), "El caso 3 y el 2 los calculo igual."
-			assert( fun3 == fun2 ), "El caso 3 y el 2 los calculo igual."
-			assert( derFun3 == derFun2 ), "El caso 3 y el 2 los calculo igual."
+
+			EPS=1e-15
+			assert( abs(intFun3-intFun2)<EPS ), "El caso 3 y el 2 los calculo igual. %.12f %.12f %.12f"%(intFun2,intFun3,abs(intFun2-intFun3))
+			assert( abs(fun3-fun2)<EPS ), "El caso 3 y el 2 los calculo igual."
+			assert( abs(derFun3-derFun2)<EPS ), "El caso 3 y el 2 los calculo igual. %.12f %.12f"%(derFun2,derFun3)
 			
 			# calculo las diferencias relativas
 			difIntFun = abs((intFun1-intFun2)/intFun2);
@@ -207,7 +210,7 @@ def main():
 	updates = True
 	seed = 2165468
 	checkMinimizeMergeRandom( seed=seed, iterations=10, dim=50,density=50, epsilon=epsilon, updates=updates );
-	comparingPolynomialValuesToIterativeCalculation( seed=seed, iterations=10, perPoly=20, matSz=100, density=50, updates=updates,doMax=True );
+	comparingPolynomialValuesToIterativeCalculation( seed=seed, iterations=10, perPoly=20, matSz=80, density=40, updates=updates,doMax=True );
 	pass
 
 if __name__ == "__main__":

@@ -1,3 +1,5 @@
+#### some example of the usage idea 
+
 import Graph, StratDistr, SL, Model
 G = Graph.read_tntp( "archivo" )
 

@@ -246,8 +246,8 @@ def costoTotalSistema( G:Graph,
 		flow = flow_result   
 
 	# los tiempos por arista (BPR evaluada)
-	preTimeCost = getCostMatrix( G, preflow );
-	timeCost = getCostMatrix( G, flow );
+	preTimeCost = getCostMatrix( G, preflow,None, config );
+	timeCost = getCostMatrix( G, flow,None, config );
 
 	# los tiempos de viaje por par OD
 	travelTime = findTravelTime(G, timeCost, obj.dem);

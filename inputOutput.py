@@ -196,6 +196,7 @@ def main( maxIter:int=int_max_size,paral:bool=True,epsilon:float=1e-6,prnt:int=1
 	#algorithm="FW"
 	instance_model = lambda mdata: Model(mdata,maxIter=maxIter, epsilon=epsilon,allData=allData,paralel=paral,costTypes=costTypes,algorithm=algorithm)
 	md = instance_model(indat)
+	#md.set_alpha(0.5)
 	g_disp:bool=False
 	if ( model == 0 ):
 		print("aplicamos el modelo operacional",costTypes)
@@ -325,7 +326,7 @@ if __name__ == "__main__":
 	thePrnt=0  ######### thePrnt codigos
 	thePrnt|=1 # el 2^0 = 1 para imprimir en stdout
 	#thePrnt|=2 # el 2^1 = 2 para visualizar en pyvis
-	thePrnt|=4 # el 2^2 = 4 para imprimir en excel
+	#thePrnt|=4 # el 2^2 = 4 para imprimir en excel
 	#thePrnt|=8 # el 2^3 = 8 para imprimir los flujos (en algunos casos)
 
 	#node_position = read_nodeTntp( os.path.join("data", "graph", "SiouxFalls_node.tntp"), 24,reescale=True)
@@ -337,7 +338,7 @@ if __name__ == "__main__":
 	
 	if ( len(argv)>=2 ): thePrnt=int(argv[1]);
 
-	theModel = 5;
+	theModel = 1;
 	if ( len(argv) >= 3 ): theModel=int(argv[2]);
 
 	main(epsilon=epsilon,maxIter=maxIter,allData=allData,paral=paral,model=theModel,prnt=thePrnt,costTypes=costTypes)

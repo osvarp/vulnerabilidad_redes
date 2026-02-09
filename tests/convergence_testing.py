@@ -180,6 +180,5 @@ if __name__ == "__main__":
 	
 	evaluateSolution( fname, epsilon=epsilon, maxIter=maxIter, calcBounds=False,update=update )
 	
-	#checkFrankWolfeRandom( seed=seed, iterations=5, dim=20, density=40,densOD=5, epsilon=epsilon, updates=update, maxIter=500 );
-	#printAllMaxMinCostDif()
+	checkFrankWolfeRandom( seed=seed, iterations=5, dim=20, density=40,densOD=5, epsilon=epsilon, updates=update, maxIter=500 );
 	pass

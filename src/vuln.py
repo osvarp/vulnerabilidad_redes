@@ -541,7 +541,7 @@ class Model():
 		for u in range(len(Gtmp.adj)):
 			for eind in Gtmp.adj[u]:
 				v=Gtmp.edg[eind]
-				res[u,v]=raw_flow[eind]
+				flow[u,v]=raw_flow[eind]
 		return flow
 	############################################ setters ########################################
 	def set_data( self, data:Data ):
@@ -614,7 +614,7 @@ class Model():
 		:param DeprivationFunction: Function that estimates cost per person due to humanitarian delay.
 		:type DeprivationFunction: float->float, Time->($/Person)
 		"""
-		self._DeprivationFunction = DeprivationFunction
+		self._config.deprivation_function = deprivation_function
 	def set_VSTV( self, VSTV:float ):
 		""" Sets the subjective value of the travel time constant.
 		It's a constant in ($/vehicle) that tries to estimate the subjective cost of 
@@ -623,7 +623,7 @@ class Model():
 		:param VSTV: The Subjective Value of the Travel Time
 		:type VSTV: float, ($/vehicle)
 		"""
-		self._VSTV = VSTV
+		self._config.VSTV = VSTV
 	def set_equivalenciaCamionAuto( self, equivalenciaCamionAuto:float ) :
 		""" Sets the equivalence between a truck and a vehicle constant.
 		It's a constant that represents 1 Truck = ? Vehicles.
@@ -631,7 +631,7 @@ class Model():
 		:param equivalenciaCamionAuto: Equivalence between a truck and a vehicle.
 		:type equivalenciaCamionAuto: float, 1 Truck = ? Vehicles
 		"""
-		self._equivalenciaCamionAuto = equivalenciaCamionAuto;
+		self._config.equivalenciaCamionAuto = equivalenciaCamionAuto;
 	def set_personaPorCamion( self, personaPorCamion:float ):
 		""" Sets the amount of people benefited by a truck constant.
 		It's a constant in (Person/Truck) that represent the amount of people
@@ -641,7 +641,7 @@ class Model():
 		:param personaPorCamion: People benefited by a truck.
 		:type personaPorCamion: float, (Person/Truck)
 		"""
-		self._personaPorCamion = personaPorCamion;
+		self._config.personaPorCamion = personaPorCamion;
 	def set_costoPorToneladaPorKm( self, costoPorToneladaPorKm:float ):
 		""" Sets the constant cost of moving 1 Ton of product per 1 Km.
 		It's a constant in ($/(Ton*Km)) that represents the cost of transporting
@@ -652,7 +652,7 @@ class Model():
 		:param costoPorToneladaPorKm. Cost of moving 1 Ton of product for 1 km.
 		:type costoPorToneladaPorKm: float, ($/(Ton*Km))
 		"""
-		self._costoPorToneladaPorKm = costoPorToneladaPorKm;
+		self._config.costoPorToneladaPorKm = costoPorToneladaPorKm;
 	def set_toneladaPorcamion( self, toneladaPorcamion:float ):
 		""" Sets the capacity in tons per truck constant.
 		It's a constant in (Ton/Truck) that models the weight that each
@@ -664,7 +664,7 @@ class Model():
 		:param toneladaPorcamion: The tons that each truck can carry.
 		:type toneladaPorcamion: float, (Ton/Truck)
 		"""
-		self._toneladaPorcamion = toneladaPorcamion;
+		self._config.toneladaPorcamion = toneladaPorcamion;
 	# de model.numericalMethodsAndFunctions
 	def set_alpha( self, alpha:float ):
 		""" Modifies the constant alpha of the BPR function.
@@ -673,7 +673,7 @@ class Model():
 		:param alpha: The alpha constant of the BPR function.
 		:type alpha: float
 		"""
-		self._alpha = alpha;
+		self._config.alpha = alpha;
 	def set_beta( self, beta:int ):
 		""" Modifies the constant beta of the BPR function.
 		For reference, we are using BPR(f) = t0*( 1 + alpha*(f/cap)**beta ) + rt.
@@ -683,4 +683,4 @@ class Model():
 		:param beta: The beta constant of the BPR function.
 		:type beta: int
 		"""
-		self._beta = beta;
+		self._config.beta = beta;

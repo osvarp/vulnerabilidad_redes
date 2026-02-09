@@ -66,4 +66,6 @@ class kahan_sum:
 	def retrieve( self ) -> float :
 		## works in O(1)
 		return self._acum;
-sum_abstr = kahan_sum;
+#sum_abstr = kahan_sum;
+sum_abstr = neutral_sum
+#sum_abstr = tree_sum

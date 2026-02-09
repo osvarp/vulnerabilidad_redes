@@ -21,7 +21,7 @@ class ModelConfig:
 
     # Economic constants
     usd_to_pesos: float = 4366.47  # pesos por dólar (as of 2024-12-10)
-    vstv: float = 9000 / us_to_pesos  # Valor Subjetivo Tiempo Viaje (USD/hour)
+    vstv: float = 9000 / usd_to_pesos  # Valor Subjetivo Tiempo Viaje (USD/hour)
 
     # BPR function constants
     alpha: float = 0.15

@@ -168,8 +168,10 @@ def evaluatePolynomial( x : float, polynomial : list[float] ):
 				( polynomial[0]*(x**0) + ... + polynomial[i]*(x**i) + ... )
 	"""
     res = 0
-    for deg in range(len(polynomial)):
-        res += polynomial[deg] * pow(x,deg);
+    for deg in range(len(polynomial)-1,-1,-1):
+        res= (res+polynomial[deg])*x
+    #for deg in range(len(polynomial)):
+    #    res += polynomial[deg] * pow(x,deg);
     return res;
 
 ############################### calculo iterativo ##############################
