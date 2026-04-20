@@ -106,8 +106,8 @@ def all_edges_plot( dat:Data,mod:Model,scenario,ran:tuple[float,float],
 	change_fun, resolution:int=1000,file:str="tmp.txt",save=True,paral=False ):
 	#global MOD,CHANGE_FUN,SCENARIO
 	#MOD=mod;CHANGE_FUN=change_fun;SCENARIO=scenario;
+	val="index"
 
-	val="index";
 	xval = np.linspace(ran[0],ran[1],resolution)
 	yval={}
 	if os.path.exists(file):
@@ -152,7 +152,8 @@ def real_plotter(
 	the_size:int=16, # size of the font on the figure
 	y_label="Vulnerability assesment",
 	x_label="-_-",
-	filename=""):
+	filename="",order:list[str]=None):
+	if(order is None):order=list(yval.keys())
 	val="index";
 	xval = np.linspace(ran[0],ran[1],resolution)
 
@@ -163,7 +164,8 @@ def real_plotter(
 	
 	plt.ylabel(y_label,size=the_size);
 	plt.xlabel(x_label,size=the_size)
-	for scen,ys in yval.items():
+	for scen in order:
+		ys=yval[scen]
 		#print(scen)
 		if(window!=-1and poly_deg!=-1):
 			#print(window,poly_deg,scen,xtp,len(xval))

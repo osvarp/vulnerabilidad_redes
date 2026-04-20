@@ -47,6 +47,7 @@ data\graph\QuiondoPredem_trips.tntp
 
 # escenario de disrupcion
 #null
+.txt
 8
 3 4 0
 4 3 0

@@ -320,7 +320,14 @@ class Model():
 		* Some of the model.networkCost_model constants are'nt yet translated
 		* the stuff on model.allCombinations has no interface yet
 	"""
-	def __init__( self, system_data:Data, config: Optional[ModelConfig] = None, algorithm:str="CFW",maxIter:int=int_max_size ,epsilon:float=1e-6,paralel:bool=False, costTypes:set[str] = {"transp","logi","priv"}, allData:bool=False):
+	def __init__( self, system_data:Data, 
+						config: Optional[ModelConfig] = None,
+						algorithm:str="CFW",
+						maxIter:int=int_max_size,
+						epsilon:float=1e-6,
+						paralel:bool=False,
+						costTypes:set[str] = {"transp","logi","priv"},
+						allData:bool=False):
 
 		""" Constructor method
 
